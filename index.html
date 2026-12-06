@@ -9,7 +9,7 @@
      ================================================================ -->
 <script>
 window.CATALOGO_SUPABASE = {
-  url:   "https://cctvbfcbsgyqhoyketyy.supabase.co/rest/v1/",
+  url:   "https://cctvbfcbsgyqhoyketyy.supabase.co",
   chave: "sb_publishable_jdUhSj0ttDYHjfVu3JWeKw_ZqFn__mR"
 };
 </script>
@@ -759,7 +759,13 @@ function updConta(){const el=$('#conta');if(!el)return;if(!sb){el.innerHTML='';r
 
 /* ---- telas de espera ---- */
 const telaCarregando=()=>`<section class="panel carregando"><div class="spin"></div><b>Carregando o acervo…</b><span class="lede">Buscando os dados no Supabase.</span></section>`;
-const telaSemConfig=()=>`<section class="panel"><span class="eyebrow">Falta um passo</span><h3>Ligue o catálogo ao seu Supabase</h3><p class="lede">Abra o arquivo <b>index.html</b> num editor de texto, procure o bloco <b>CONFIGURAÇÃO DO SUPABASE</b> perto do começo e cole a <b>Project URL</b> e a chave <b>anon public</b> do seu projeto (no Supabase: Project Settings → API). Depois envie o arquivo de novo para o GitHub.</p></section>`;
+function motivoSemConfig(){const u=String(CFG.url||''),k=String(CFG.chave||'');
+ if(!window.supabase)return 'A biblioteca do Supabase não carregou (o endereço cdn.jsdelivr.net pode estar bloqueado nesta rede ou extensão do navegador). Recarregue a página; se continuar, teste em outra rede.';
+ if(!u||/COLE_/.test(u))return 'A <b>url</b> ainda está com o texto COLE_AQUI.';
+ if(!urlLimpa(u))return 'A <b>url</b> precisa começar com <b>https://</b> (ex.: https://abcdefghijk.supabase.co). Está assim: <code>'+esc(u.slice(0,60))+'</code>';
+ if(!k.trim()||/COLE_/.test(k))return 'A <b>chave</b> ainda está com o texto COLE_AQUI.';
+ return 'Confira a url e a chave.'}
+const telaSemConfig=()=>`<section class="panel"><span class="eyebrow">Falta um passo</span><h3>Ligue o catálogo ao seu Supabase</h3><p class="lede"><b>O que encontrei:</b> ${motivoSemConfig()}</p><p class="lede">Abra o arquivo <b>index.html</b> num editor de texto, procure o bloco <b>CONFIGURAÇÃO DO SUPABASE</b> perto do começo e cole a <b>Project URL</b> e a chave <b>anon public</b> do seu projeto (no Supabase: Project Settings → API). No GitHub, dá para editar direto: abra o index.html no repositório, clique no lápis (Edit this file), troque e clique em Commit changes.</p></section>`;
 const telaErro=e=>`<section class="panel"><span class="eyebrow">Sem conexão com o banco</span><h3>Não consegui carregar os dados</h3><p class="lede">Confira a internet e se a URL e a chave no index.html estão certas. Se você acabou de criar o projeto, confira se rodou os dois arquivos SQL.</p><p class="lede"><small>Detalhe técnico: ${esc(e?.message||String(e))}</small></p><div class="actions"><button class="btn pri" onclick="location.reload()">Tentar de novo</button></div></section>`;
 async function iniciar(){buildNav();$('#v').innerHTML=telaCarregando();updConta();
  if(!sb){$('#v').innerHTML=telaSemConfig();return}
