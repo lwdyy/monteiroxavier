@@ -264,6 +264,31 @@ dialog::backdrop{background:rgba(2,14,34,.45);-webkit-backdrop-filter:blur(4px);
 .err{color:#B4321A}
 @media (max-width:900px){.cad{grid-template-columns:1fr 1fr}.cad .two{grid-template-columns:1fr}}
 @media (max-width:560px){.cad{grid-template-columns:1fr}}
+/* botões flutuantes, filtros e edição */
+.fabs{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.fab{position:relative;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px 0 15px;border-radius:999px;border:1px solid var(--lg-borda);background:var(--lg-bg);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 var(--lg-luz),var(--lg-som);font-weight:800;font-size:14px;color:var(--fg);cursor:pointer;transition:transform .25s var(--spring),background .25s,color .2s}
+.fab svg{width:19px;height:19px}.fab:hover{transform:translateY(-2px)}.fab:active{transform:scale(.96)}
+.fab[aria-pressed="true"],.fab[aria-expanded="true"]{background:var(--pri-g);color:var(--on-pri);border-color:transparent}
+.fbn{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font:900 11px var(--display);color:#1C2A42;background:linear-gradient(170deg,#E2B868,#C8902E);box-shadow:0 2px 6px rgba(201,144,46,.5)}
+#fscrim{z-index:35}
+.drawer{position:fixed;top:12px;right:12px;bottom:12px;width:min(380px,calc(100vw - 24px));z-index:40;display:flex;flex-direction:column;border-radius:24px;background:var(--surface);box-shadow:0 30px 80px -20px rgba(0,0,0,.45);transform:translateX(calc(100% + 24px));transition:transform .4s var(--ease);visibility:hidden}
+.drawer.open{transform:none;visibility:visible}
+.drawer .fh{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 6px}.drawer h3{font:800 18px var(--display)}
+.drawer .fb{flex:1;overflow:auto;padding:10px 20px;display:grid;gap:18px;align-content:start}
+.drawer .f{display:grid;gap:7px;font-size:12px;font-weight:800;color:var(--muted)}.drawer select{width:100%}
+.drawer .ff{display:flex;justify-content:space-between;gap:10px;padding:14px 20px 20px;border-top:1px solid var(--line)}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fchips .kl{margin-right:4px}
+.chip.on{background:var(--pri-soft);border-color:transparent;color:var(--s-l)}.chip.on b{font-size:10px;margin-left:4px;opacity:.7}
+.editbar{position:sticky;top:100px;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px 10px 16px;border-radius:16px;background:var(--acc-soft);color:var(--acc-t);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);font-size:14px;box-shadow:0 8px 20px -14px rgba(201,144,46,.7)}
+.editando .tl::after{content:"✎";margin-left:7px;color:var(--acc);font-size:12px}
+.editando .ecard b{padding-right:62px}
+.editando .ecard{outline:2px dashed color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:-2px}
+.editando .ecard::before{content:"✎ editar";position:absolute;top:10px;right:12px;font:800 11px var(--display);color:var(--acc-t);background:var(--acc-soft);padding:2px 9px;border-radius:999px}
+dialog.wide{max-width:min(780px,calc(100vw - 24px))}
+.dfoot .actions{margin-left:auto}
+main{padding-bottom:140px}
+@media (max-width:900px){.editbar{top:70px}}
+@media (max-width:620px){.fab{height:46px;padding:0 15px}.fab span{display:none}}
 /* ---------- celular ---------- */
 @media (max-width:900px){
  .app{grid-template-columns:minmax(0,1fr)}
@@ -302,6 +327,9 @@ dialog::backdrop{background:rgba(2,14,34,.45);-webkit-backdrop-filter:blur(4px);
  <main class="wrap" id="v"></main>
 </div>
 </div>
+<div class="fabs" aria-label="Ações rápidas"><button class="fab" id="fab-f" data-filtros aria-expanded="false" title="Filtrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>Filtrar</span><b class="fbn" id="fb-n" hidden></b></button><button class="fab" id="fab-e" data-modo aria-pressed="false" title="Modo edição"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Editar</span></button></div>
+<div class="scrim" id="fscrim" hidden></div><aside class="drawer" id="fil" aria-label="Filtros"></aside>
+<div id="dls" hidden></div>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status"></div>
 <div id="tip" hidden></div>
@@ -315,6 +343,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const KINDS=['itens','editoras','colecoes','pessoas'],BASE=Object.fromEntries(KINDS.map(k=>[k,new Set(D[k].map(x=>x.id))]));
 const X=Object.assign({itens:[],editoras:[],colecoes:[],pessoas:[]},ld('extra',{}));KINDS.forEach(k=>D[k].push(...X[k]));
+const EDS=Object.assign({itens:{},editoras:{},colecoes:{},pessoas:{}},ld('edits',{}));KINDS.forEach(k=>D[k].forEach(o=>{const p=EDS[k][o.id];if(p&&BASE[k].has(o.id))Object.assign(o,p)}));
 const saveX=()=>sv('extra',X),isMine=i=>!BASE.itens.has(i.id);
 const by=a=>Object.fromEntries(a.map(x=>[x.id,x]));const E=by(D.editoras),C=by(D.colecoes),P=by(D.pessoas),IT=by(D.itens);
 let read=ld('read',null)||D.leituras.map(l=>l.itemId);let prog=ld('prog',[]);let wish=ld('wish',[]);
@@ -377,24 +406,22 @@ R.dashboard=()=>{const T=D.itens,r=T.filter(isR).length,a=T.filter(isP).length,n
  <section class="panel"><div class="ph"><h3>Coleções com mais itens</h3><button class="lnk" data-nav="colecoes">Todas →</button></div>${sbars(stack(T,i=>i.colecaoId,k=>C[k]?.nome||k,8,'colecoes'))}</section>
  <section class="panel"><div class="ph"><h3>Criadores mais presentes</h3><button class="lnk" data-nav="pessoas">Todos →</button></div>${sbars(stack(T,i=>[...new Set([...i.roteiristaIds,...i.artistaIds])],k=>P[k]?.nome||k,8,'pessoas'))}</section></div>`}};
 function vList(){const lei=tab=='leituras';let L=lei?D.itens.filter(i=>isR(i)||isP(i)):D.itens;const qq=norm(q);
- if(q)L=L.filter(i=>norm(i.titulo).includes(qq));
- const Lf=L.filter(i=>!fm||i.formato==fm),cS={l:0,a:0,n:0};Lf.forEach(i=>cS[stt(i)]++);
- const L2=Lf.filter(i=>!fs||fs==stt(i)),fsOpts=[['','Todos',Lf.length],['l','Lidos',cS.l],['a','Em andamento',cS.a]];if(!lei)fsOpts.push(['n','Não lidos',cS.n]);
- return {n:L2.length,ph:SEARCH[tab],html:`<section class="filters">${lens('data-fs',fs,fsOpts)}${lens('data-fm',fm,[['','Todos os formatos'],...FMT.map(f=>[f,f])])}</section>${tbl(L2)}`}}
+ if(q)L=L.filter(i=>norm(i.titulo).includes(qq));const L2=L.filter(passa);
+ return {n:L2.length,ph:SEARCH[tab],html:`${chipsFiltro()}${tbl(L2)}`}}
 R.acervo=vList;R.leituras=vList;
 function vEnt(){const en=ENT[tab],G=en.g();
- if(sel){const g=G[sel]||[],nm=en.nm(sel),r=g.filter(isR).length,a=g.filter(isP).length,qq=norm(q),gf=g.filter(i=>!q||norm(i.titulo).includes(qq));
+ if(sel){const g=G[sel]||[],nm=en.nm(sel),r=g.filter(isR).length,a=g.filter(isP).length,qq=norm(q),gf=g.filter(i=>(!q||norm(i.titulo).includes(qq))&&passa(i));
   let extra='';
   if(tab=='editoras'){const cs=[...new Set(g.map(i=>i.colecaoId))].filter(c=>C[c]);if(cs.length)extra=`<section class="panel"><h3>Coleções desta editora</h3><div class="chips">${cs.map(c=>`<button class="chip" data-go="colecoes|${c}">${esc(C[c].nome)}<small>${(ENT.colecoes.g()[c]||[]).length}</small></button>`).join('')}</div></section>`}
   else if(tab=='colecoes'||tab=='obras'||tab=='pessoas'){const es=[...new Set(g.map(i=>i.editoraNacId))].filter(e=>E[e]);const ps=tab=='pessoas'?[]:[...new Set(g.flatMap(i=>[...i.roteiristaIds,...i.artistaIds]))].filter(p=>P[p]).slice(0,14);
    if(es.length||ps.length)extra=`<section class="panel">${es.length?`<div class="chips"><span class="kl" style="align-self:center;margin-right:4px">Editora${es.length>1?'s':''}</span>${es.map(e=>`<button class="chip" data-go="editoras|${e}">${esc(E[e].nome)}</button>`).join('')}</div>`:''}${ps.length?`<div class="chips"><span class="kl" style="align-self:center;margin-right:4px">Criadores</span>${ps.map(p=>`<button class="chip" data-go="pessoas|${p}">${esc(P[p].nome)}</button>`).join('')}</div>`:''}</section>`}
-  return {t:nm,s:`${META[tab][0]} · ${pct(r,g.length)}% lido`,n:g.length,ph:'Buscar neste grupo…',html:`<div class="crumb">${bk()}</div><section class="kpis">${kpi('Itens',g.length)}${kpi('Lidos',r,pct(r,g.length)+'%',pct(r,g.length),'k-l')}${kpi('Em andamento',a,null,null,'k-a')}${kpi('Não lidos',g.length-r-a,null,null,'k-n')}</section>${extra}${tbl(gf)}`}}
- let L=Object.entries(G).map(([id,l])=>({id,l,nm:en.nm(id),r:l.filter(isR).length})).filter(x=>x.l.length);
+  return {t:nm,s:`${META[tab][0]} · ${pct(r,g.length)}% lido`,n:g.length,ph:'Buscar neste grupo…',html:`<div class="crumb">${bk()}<button class="btn sm" data-gedit="${tab}|${esc(sel)}" style="margin-left:auto">✎ Editar ${GNOME[tab]}</button></div><section class="kpis">${kpi('Itens',g.length)}${kpi('Lidos',r,pct(r,g.length)+'%',pct(r,g.length),'k-l')}${kpi('Em andamento',a,null,null,'k-a')}${kpi('Não lidos',g.length-r-a,null,null,'k-n')}</section>${extra}${chipsFiltro()}${tbl(gf)}`}}
+ let L=Object.entries(G).map(([id,l0])=>{const l=nFiltros()?l0.filter(i=>passa(i)):l0;return {id,l,nm:en.nm(id),r:l.filter(isR).length}}).filter(x=>x.l.length);
  if(q){const qq=norm(q);L=L.filter(x=>norm(x.nm).includes(qq))}
  L.sort(ord=='az'?(a,b)=>a.nm.localeCompare(b.nm,'pt',{numeric:true}):ord=='pct'?(a,b)=>(b.r/b.l.length)-(a.r/a.l.length)||b.l.length-a.l.length:(a,b)=>b.l.length-a.l.length);
  const total=Object.keys(G).length;
- return {n:L.length,ph:SEARCH[tab],html:`<section class="filters">${lens('data-ord',ord,[['n','Mais itens'],['az','A–Z'],['pct','Mais lidos']])}</section>
- ${L.length?`<div class="egrid">${L.map((x,k)=>{const p=pct(x.r,x.l.length);return `<button class="ecard${p==100?' done':''}" style="--j:${Math.min(k,24)}" data-go="${tab}|${esc(x.id)}"><b>${esc(x.nm)}</b><span class="ek">${x.l.length} <small>${x.l.length==1?'item':'itens'} · ${p}% lido</small></span><div class="meter"><i style="width:${p}%"></i></div></button>`}).join('')}</div>`:`<div class="empty">Nada encontrado para “${esc(q)}” entre ${total}.</div>`}`}}
+ return {n:L.length,ph:SEARCH[tab],html:`${chipsFiltro()}<section class="filters">${lens('data-ord',ord,[['n','Mais itens'],['az','A–Z'],['pct','Mais lidos']])}</section>
+ ${L.length?`<div class="egrid">${L.map((x,k)=>{const p=pct(x.r,x.l.length);return `<button class="ecard${p==100?' done':''}" style="--j:${Math.min(k,24)}" data-go="${tab}|${esc(x.id)}"><b>${esc(x.nm)}</b><span class="ek">${x.l.length} <small>${x.l.length==1?'item':'itens'} · ${p}% lido</small></span><div class="meter"><i style="width:${p}%"></i></div></button>`}).join('')}</div>`:`<div class="empty">${q?`Nada encontrado para “${esc(q)}”`:'Nenhum resultado com esses filtros'}.</div>`}`}}
 R.obras=R.colecoes=R.editoras=R.pessoas=vEnt;
 R.personagens=()=>({n:0,html:`<section class="panel"><div class="empty" style="border:0;padding:24px 8px"><div class="sc-i" style="margin:0 auto 10px">${icon('personagens')}</div><b>Ainda não há personagens cadastrados.</b><br>Ao cadastrar um item, você poderá marcar os personagens e eles aparecerão aqui.</div></section>`});
 
@@ -429,8 +456,8 @@ function ingest(t){const Rw=csv(t);if(Rw.length<2)return msg('Não encontrei lin
  sv('wish',wish);updNav();msg(`✓ ${n} novos itens na Wishlist · ${d} repetidos ignorados.`);toast(`${n} itens importados`)}
 const msg=m=>{const e=$('#ir');if(e)e.innerHTML=`<b>${esc(m)}</b>`};
 async function fromUrl(u){let url=u.trim();if(!url)return;const m=url.match(/spreadsheets\/d\/([\w-]+)/);if(m)url=`https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv`;msg('Importando…');try{const r=await fetch(url);if(!r.ok)throw 0;ingest(await r.text())}catch(e){msg('Não consegui abrir o link. Confira se está público, ou baixe como CSV e envie o arquivo.')}}
-R.relatorios=()=>{const L=D.itens.filter(i=>(!fm||i.formato==fm)&&(!fs||fs==stt(i)));
- return {n:L.length,html:`<section class="filters">${lens('data-fs',fs,[['','Todos'],['l','Lidos'],['a','Em andamento'],['n','Não lidos']])}${lens('data-fm',fm,[['','Todos os formatos'],...FMT.map(f=>[f,f])])}</section>${legend()}
+R.relatorios=()=>{const L=D.itens.filter(passa);
+ return {n:L.length,html:`${chipsFiltro()}${legend()}
  <div class="grid2"><section class="panel"><h3>Editoras</h3>${sbars(stack(L,i=>i.editoraNacId,k=>E[k]?.nome||k,10,'editoras'))}</section><section class="panel"><h3>Coleções</h3>${sbars(stack(L,i=>i.colecaoId,k=>C[k]?.nome||k,10,'colecoes'))}</section>
  <section class="panel"><h3>Gêneros</h3>${sbars(stack(L,i=>i.genero,x=>x,10))}</section><section class="panel"><h3>Categorias</h3>${sbars(stack(L,i=>i.categoria,x=>x,10))}</section>
  <section class="panel"><h3>Criadores mais presentes</h3>${sbars(stack(L,i=>[...new Set([...i.roteiristaIds,...i.artistaIds])],k=>P[k]?.nome||k,10,'pessoas'))}</section><section class="panel"><h3>Encadernação</h3>${sbars(stack(L,i=>i.encadernacao,x=>x,10))}</section></div>`}};
@@ -442,33 +469,24 @@ const uniq=f=>[...new Set(D.itens.map(f).filter(Boolean))].sort((a,b)=>a.localeC
 const dlist=(id,arr)=>`<datalist id="${id}">${arr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
 const MAPK={editoras:E,colecoes:C,pessoas:P},PFX={editoras:'EDIT-U',colecoes:'COL-U',pessoas:'PES-U'};
 function idFor(kind,name,extra={}){name=(name||'').trim();if(!name)return '';const f=D[kind].find(x=>norm(x.nome)===norm(name));if(f)return f.id;
- const o={id:PFX[kind]+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:name,...extra};D[kind].push(o);MAPK[kind][o.id]=o;X[kind].push(o);return o.id}
-function addPerson(r){const inp=$(`[data-pin2="${r}"]`);const v=(inp?.value||'').trim();if(!v){inp?.focus();return}if(!cad[r].some(x=>norm(x)===norm(v)))cad[r].push(v);render(false);$(`[data-pin2="${r}"]`)?.focus()}
-const fld=(l,k,ph='',list='',req)=>`<label class="f"><span>${l}${req?' <i class="req">*</i>':''}</span><input data-cad="${k}" value="${esc(cad[k])}" placeholder="${esc(ph)}"${list?` list="${list}"`:''} autocomplete="off"></label>`;
-const pfield=(l,r)=>`<div class="f"><span>${l}</span><div class="pbox">${cad[r].map((n,k)=>`<span class="pchip">${esc(n)}<button type="button" data-pdel="${r}|${k}" aria-label="Remover ${esc(n)}">✕</button></span>`).join('')}<input data-pin2="${r}" list="dl-pes" placeholder="${cad[r].length?'Mais alguém…':'Nome e Enter'}" autocomplete="off"><button type="button" class="btn sm" data-padd="${r}">Adicionar</button></div></div>`;
+ const o={id:PFX[kind]+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:name,...extra};D[kind].push(o);MAPK[kind][o.id]=o;X[kind].push(o);dadosV++;return o.id}
 function numRange(){let de=parseInt(cad.de,10),ate=parseInt(cad.ate,10);if(!isNaN(de)&&isNaN(ate))ate=de;if(isNaN(de)&&!isNaN(ate))de=ate;return isNaN(de)?null:[de,ate]}
 function numPrev(){const r=numRange();if(!r)return '';const [de,ate]=r,t=cad.t.trim()||'Título';if(ate<de)return '<b class="err">O segundo número precisa ser maior</b>';if(ate-de>299)return '<b class="err">No máximo 300 de uma vez</b>';const n=ate-de+1;
  return n==1?`Vai criar <b>${esc(t)}, N°${de}</b>`:`Vai criar <b>${n} itens</b>: ${esc(t)}, N°${de} … N°${ate}${cad.col.trim()?'':` · coleção “${esc(t)}”`}`}
 R.cadastrar=()=>{const mine=[...X.itens].reverse();
  return {html:`<section class="panel"><div class="ph"><div><span class="eyebrow">Nova obra</span><h3 style="margin-top:2px">O que entrou no acervo?</h3></div><button class="lnk" data-cclear>Limpar formulário</button></div>
- <div class="cad">
-  <div class="span2">${fld('Título','t','Ex.: Sandman, Vol. 6','',1)}</div>
+ <div class="cad" data-form="cad">
+  <div class="span2">${fld('cad','Título','t','Ex.: Sandman, Vol. 6','',1)}</div>
   <div class="f span2"><span>Formato <i class="req">*</i></span>${lens('data-cf',cad.f,FMT.map(f=>[f,f]))}</div>
-  <div class="f span2 nums"><span>Vários números de uma vez <small>opcional, cria um item para cada número (“Título, N°1”, “Título, N°2”…)</small></span><div class="actions"><input data-cad="de" value="${esc(cad.de)}" inputmode="numeric" placeholder="de" style="width:90px"><span class="lede">até</span><input data-cad="ate" value="${esc(cad.ate)}" inputmode="numeric" placeholder="até" style="width:90px"><span class="prev" id="nprev">${numPrev()}</span></div></div>
-  ${fld('Coleção / série','col','Escolha ou digite uma nova','dl-col')}
-  ${fld('Editora','ed','Editora brasileira','dl-ed')}
-  ${fld('Editora original','edi','Ex.: DC, Marvel','dl-ed')}
-  ${fld('Encadernação','enc','Ex.: Capa dura','dl-enc')}
-  ${fld('Categoria','cat','Ex.: Saga, Minissérie','dl-cat')}
-  ${fld('Gênero','gen','Ex.: Super-heróis','dl-gen')}
-  <div class="span2 ${cad.f=='Mangá'||cad.f=='Livro'?'':'two'}">${cad.f=='Mangá'?pfield('Mangaká','rot'):cad.f=='Livro'?pfield('Autor','rot'):pfield('Roteiro','rot')+pfield('Arte','art')}</div>
+  <div class="f span2 nums"><span>Vários números de uma vez <small>opcional, cria um item para cada número (“Título, N°1”, “Título, N°2”…)</small></span><div class="actions"><input data-k="de" value="${esc(cad.de)}" inputmode="numeric" placeholder="de" style="width:90px"><span class="lede">até</span><input data-k="ate" value="${esc(cad.ate)}" inputmode="numeric" placeholder="até" style="width:90px"><span class="prev" id="nprev">${numPrev()}</span></div></div>
+  ${camposObra('cad')}
   <div class="f span2"><span>Status de leitura</span>${lens('data-cs',cad.st,['n','a','l'].map(s=>[s,ST[s]]))}</div>
  </div>
  <div class="actions" style="justify-content:flex-end"><span class="lede" style="margin-right:auto">Coleção, editora e pessoas novas são criadas automaticamente.</span><button class="btn pri" data-csave>Cadastrar no acervo</button></div>
- ${dlist('dl-col',D.colecoes.map(c=>c.nome).sort((a,b)=>a.localeCompare(b,'pt')))}${dlist('dl-ed',D.editoras.map(c=>c.nome).sort((a,b)=>a.localeCompare(b,'pt')))}${dlist('dl-pes',D.pessoas.map(c=>c.nome).sort((a,b)=>a.localeCompare(b,'pt')))}${dlist('dl-enc',uniq(i=>i.encadernacao))}${dlist('dl-cat',uniq(i=>i.categoria))}${dlist('dl-gen',uniq(i=>i.genero))}</section>
+</section>
  <section class="panel"><div class="ph"><h3>Cadastrados por você</h3><span class="npill">${mine.length}</span></div>${mine.length?`<div class="tbl" style="max-height:none"><table><thead><tr><th>Título</th><th class="hide-s">Formato</th><th class="hide-s">Editora</th><th>Status</th><th></th></tr></thead><tbody>${mine.slice(0,lim).map(i=>`<tr><td><button class="tl" data-open="${i.id}">${esc(i.titulo)}</button></td><td class="hide-s"><span class="tag">${esc(i.formato)}</span></td><td class="hide-s">${esc(E[i.editoraNacId]?.nome||'—')}</td><td>${stBtn(i)}</td><td style="text-align:right"><button class="btn sm del" data-idel="${i.id}" aria-label="Excluir">✕</button></td></tr>`).join('')}</tbody></table></div>${mine.length>lim?`<div class="more"><button class="btn" data-more>Mostrar mais · ${mine.length-lim} restantes</button></div>`:''}`:'<div class="empty">Nada cadastrado ainda. As obras que você incluir aparecem aqui e em todo o catálogo.</div>'}</section>`}};
 function resetGroups(){Object.keys(grpCache).forEach(k=>delete grpCache[k])}
-function saveCad(){const t=cad.t.trim();if(!t){toast('Preencha o título');$('[data-cad="t"]')?.focus();return}
+function saveCad(){const t=cad.t.trim();if(!t){toast('Preencha o título');$('[data-form="cad"] [data-k="t"]')?.focus();return}
  let de=parseInt(cad.de,10),ate=parseInt(cad.ate,10);if(!isNaN(de)&&isNaN(ate))ate=de;if(isNaN(de)&&!isNaN(ate))de=ate;
  if(!isNaN(de)&&(ate<de||ate-de>299)){toast('Confira os números: no máximo 300 de uma vez');return}
  const titles=isNaN(de)?[t]:Array.from({length:ate-de+1},(_,k)=>`${t}, N°${de+k}`);
@@ -479,7 +497,7 @@ function saveCad(){const t=cad.t.trim();if(!t){toast('Preencha o título');$('[d
  titles.forEach((ti,k)=>{const it={id:'ITEM-U'+Date.now().toString(36)+k.toString(36)+Math.random().toString(36).slice(2,4),titulo:ti,formato:cad.f,encadernacao:cad.enc.trim(),categoria:cad.cat.trim(),genero:cad.gen.trim(),colecaoId:col,editoraNacId:ed,editoraIntId:edi,roteiristaIds:rot,artistaIds:art,personagemIds:[],cadastradoEm:new Date().toISOString().slice(0,10)};
   D.itens.push(it);IT[it.id]=it;X.itens.push(it);if(cad.st!=='n')setSt(it.id,cad.st)});
  saveX();resetGroups();const keep={f:cad.f,enc:cad.enc,cat:cad.cat,gen:cad.gen,col:cad.col,ed:cad.ed,edi:cad.edi,rot:cad.rot,art:cad.art};cad=Object.assign(newCad(),keep);
- render(false);toast(titles.length>1?`${titles.length} itens cadastrados`:'Cadastrado no acervo');$('[data-cad="t"]')?.focus()}
+ render(false);toast(titles.length>1?`${titles.length} itens cadastrados`:'Cadastrado no acervo');$('[data-form="cad"] [data-k="t"]')?.focus()}
 function delItem(id){const i=IT[id];if(!i||!isMine(i))return;if(delItem.p!==id){delItem.p=id;toast('Clique de novo em excluir para confirmar');setTimeout(()=>{if(delItem.p===id)delItem.p=null},4000);return}delItem.p=null;
  D.itens=D.itens.filter(x=>x.id!==id);X.itens=X.itens.filter(x=>x.id!==id);delete IT[id];read=read.filter(x=>x!==id);prog=prog.filter(x=>x!==id);sv('read',read);sv('prog',prog);saveX();resetGroups();
  if($('#dlg').open)$('#dlg').close();const y=scrollY;render(false);scrollTo(0,y);toast('Excluído do acervo')}
@@ -499,7 +517,7 @@ function prepRestore(txt){let j;try{j=JSON.parse(txt)}catch(e){pend=null;$('#rr'
  if(!j||!Array.isArray(j.itens)){$('#rr').innerHTML='<b class="err">Esse arquivo não parece ser um backup do catálogo.</b>';return}
  pend=j;const n=j.itens.filter(i=>!BASE.itens.has(i.id)).length,l=(j.leituras||[]).length,w=(j.wishlist||[]).length;
  $('#rr').innerHTML=`<p>Backup de <b>${esc((j.exportadoEm||'').slice(0,10).split('-').reverse().join('/')||'data desconhecida')}</b>: ${j.itens.length} itens (${n} cadastrados por você), ${l} leituras e ${w} desejos.</p><p class="lede">Restaurar substitui as leituras, a wishlist e as obras cadastradas deste navegador pelas do backup.</p><div class="actions"><button class="btn pri" data-rok>Restaurar agora</button></div>`}
-function doRestore(){const j=pend;if(!j)return;const ext={};KINDS.forEach(k=>ext[k]=(j[k]||[]).filter(x=>!BASE[k].has(x.id)));sv('extra',ext);
+function doRestore(){const j=pend;if(!j)return;const ext={},eds={};KINDS.forEach(k=>{ext[k]=(j[k]||[]).filter(x=>!BASE[k].has(x.id));eds[k]={};(j[k]||[]).filter(x=>BASE[k].has(x.id)).forEach(x=>eds[k][x.id]=x)});sv('extra',ext);sv('edits',eds);
  const L=j.leituras||[];sv('read',L.filter(x=>x.status=='Lido').map(x=>x.itemId));sv('prog',L.filter(x=>x.status=='Em andamento').map(x=>x.itemId));sv('wish',Array.isArray(j.wishlist)?j.wishlist:[]);
  toast('Backup restaurado');setTimeout(()=>location.reload(),700)}
 R.baixar=()=>{const T=D.itens,ls=T.filter(i=>stt(i)!='n').length;
@@ -511,6 +529,97 @@ R.baixar=()=>{const T=D.itens,ls=T.filter(i=>stt(i)!='n').length;
  ${card('wish','wishlist','Wishlist','A lista de desejos com formato, prioridade e observação.','Baixar wishlist (CSV)')}</div>
  <section class="panel"><h3>Restaurar backup</h3><p class="lede">Escolha um arquivo .json baixado aqui. Antes de restaurar, você vê o que tem nele.</p><input type="file" id="rf" accept=".json,application/json"><div id="rr"></div></section>
  <p class="lede">Os dados ficam guardados neste navegador. Baixe um backup de vez em quando, e sempre antes de limpar o navegador ou trocar de computador.</p>`}};
+
+/* ---------- formulário compartilhado (cadastro e edição) ---------- */
+const FORMS={};
+const FS=n=>n==='cad'?cad:FORMS[n];
+let listasV=-1,dadosV=0;
+function listas(){if(listasV===dadosV)return;listasV=dadosV;const az=a=>a.sort((x,y)=>x.localeCompare(y,'pt'));
+ $('#dls').innerHTML=dlist('dl-col',az(D.colecoes.map(c=>c.nome)))+dlist('dl-ed',az(D.editoras.map(c=>c.nome)))+dlist('dl-pes',az(D.pessoas.map(c=>c.nome)))+dlist('dl-enc',uniq(i=>i.encadernacao))+dlist('dl-cat',uniq(i=>i.categoria))+dlist('dl-gen',uniq(i=>i.genero))}
+const fld=(fn,l,k,ph='',list='',req)=>`<label class="f"><span>${l}${req?' <i class="req">*</i>':''}</span><input data-k="${k}" value="${esc(FS(fn)[k]??'')}" placeholder="${esc(ph)}"${list?` list="${list}"`:''} autocomplete="off"></label>`;
+const pfield=(fn,l,r)=>{const s=FS(fn);return `<div class="f"><span>${l}</span><div class="pbox">${s[r].map((n,k)=>`<span class="pchip">${esc(n)}<button type="button" data-pdel="${r}|${k}" aria-label="Remover ${esc(n)}">✕</button></span>`).join('')}<input data-pp="${r}" list="dl-pes" placeholder="${s[r].length?'Mais alguém…':'Nome e Enter'}" autocomplete="off"><button type="button" class="btn sm" data-padd="${r}">Adicionar</button></div></div>`};
+function camposObra(fn){const s=FS(fn);return `${fld(fn,'Coleção / série','col','Escolha ou digite uma nova','dl-col')}${fld(fn,'Editora','ed','Editora brasileira','dl-ed')}${fld(fn,'Editora original','edi','Ex.: DC, Marvel','dl-ed')}
+ ${fld(fn,'Encadernação','enc','Ex.: Capa dura','dl-enc')}${fld(fn,'Categoria','cat','Ex.: Saga, Minissérie','dl-cat')}${fld(fn,'Gênero','gen','Ex.: Super-heróis','dl-gen')}
+ <div class="span2 ${s.f=='Mangá'||s.f=='Livro'?'':'two'}">${s.f=='Mangá'?pfield(fn,'Mangaká','rot'):s.f=='Livro'?pfield(fn,'Autor','rot'):pfield(fn,'Roteiro','rot')+pfield(fn,'Arte','art')}</div>`}
+function reform(fn,focus){if(fn==='cad')render(false);else if(fn==='ed')drawEd();else if(fn==='lote')drawLote();else if(fn==='grp')drawGrp();if(focus)$(`[data-form="${fn}"] ${focus}`)?.focus()}
+function addPerson(fn,r){const box=$(`[data-form="${fn}"]`),inp=box?.querySelector(`[data-pp="${r}"]`),v=(inp?.value||'').trim(),s=FS(fn);if(!v){inp?.focus();return}if(!s[r].some(x=>norm(x)===norm(v)))s[r].push(v);reform(fn,`[data-pp="${r}"]`)}
+const nomesDe=ids=>ids.map(p=>P[p]?.nome).filter(Boolean);
+
+/* ---------- gravação (único ponto que muda quando ligar o Supabase) ---------- */
+const podeEditar=()=>true;
+function salvarEdicao(kind,id,patch){const o={itens:IT,editoras:E,colecoes:C,pessoas:P}[kind][id];if(!o)return;Object.assign(o,patch);
+ if(BASE[kind].has(id)){EDS[kind][id]=Object.assign(EDS[kind][id]||{},patch);sv('edits',EDS)}else saveX();resetGroups()}
+
+/* ---------- editar item ---------- */
+function editItem(id){if(!podeEditar())return;const i=IT[id];if(!i)return;
+ const rot=i.formato=='Mangá'?[...new Set([...i.roteiristaIds,...i.artistaIds])]:i.formato=='Livro'&&!i.roteiristaIds.length?i.artistaIds:i.roteiristaIds;
+ FORMS.ed={id,t:i.titulo,f:FMT.includes(i.formato)?i.formato:'Revista',fOrig:i.formato,enc:i.encadernacao||'',cat:i.categoria||'',gen:i.genero||'',col:C[i.colecaoId]?.nome||'',ed:E[i.editoraNacId]?.nome||'',edi:E[i.editoraIntId]?.nome||'',rot:nomesDe(rot),art:nomesDe(i.artistaIds),st:stt(i)};
+ listas();drawEd();const dl=$('#dlg');dl.classList.add('wide');if(!dl.open)dl.showModal();$('[data-form="ed"] [data-k="t"]')?.focus()}
+function drawEd(){const s=FORMS.ed;$('#dlg').innerHTML=`<div class="dlg" data-form="ed"><div class="dh"><div><span class="eyebrow">Editar item</span><h2>${esc(IT[s.id]?.titulo||'')}</h2></div><button class="x" data-close aria-label="Fechar">✕</button></div>
+ <div class="cad"><div class="span2">${fld('ed','Título','t','','',1)}</div><div class="f span2"><span>Formato</span>${lens('data-cf',s.f,FMT.map(f=>[f,f]))}</div>${camposObra('ed')}<div class="f span2"><span>Status de leitura</span>${lens('data-cs',s.st,['n','a','l'].map(x=>[x,ST[x]]))}</div></div>
+ <div class="dfoot">${isMine(IT[s.id])?`<button class="btn sm del" data-idel="${s.id}">Excluir do acervo</button>`:'<small>Item da base original</small>'}<div class="actions"><button class="btn" data-close>Cancelar</button><button class="btn pri" data-esave>Salvar alterações</button></div></div></div>`}
+function saveEd(){const s=FORMS.ed,i=IT[s.id];const t=(s.t||'').trim();if(!t){toast('O título não pode ficar vazio');$('[data-form="ed"] [data-k="t"]')?.focus();return}
+ const rot=s.rot.map(n=>idFor('pessoas',n)),art=s.f=='Mangá'?[...rot]:s.f=='Livro'?[]:s.art.map(n=>idFor('pessoas',n));
+ const ed=idFor('editoras',s.ed,{ambito:'Nacional'});
+ const patch={titulo:t,formato:s.f,encadernacao:s.enc.trim(),categoria:s.cat.trim(),genero:s.gen.trim(),colecaoId:idFor('colecoes',s.col,{editoraId:ed}),editoraNacId:ed,editoraIntId:idFor('editoras',s.edi,{ambito:'Internacional'}),roteiristaIds:rot,artistaIds:art};
+ salvarEdicao('itens',s.id,patch);if(s.st!==stt(i))setSt(s.id,s.st);dadosV++;
+ dirty=false;$('#dlg').close();const y=scrollY;render(false);scrollTo(0,y);toast('Alterações salvas')}
+
+/* ---------- editar coleção, editora, pessoa ou obra ---------- */
+const GNOME={obras:'obra',colecoes:'coleção',editoras:'editora',pessoas:'pessoa'};
+function editGrupo(kind,id){if(!podeEditar())return;listas();
+ if(kind=='obras'){FORMS.lote={id,nome:id,f:'',col:'',ed:'',edi:'',enc:'',cat:'',gen:''};drawLote()}
+ else{const o={colecoes:C,editoras:E,pessoas:P}[kind][id];if(!o)return;FORMS.grp={kind,id,nome:o.nome,ed:kind=='colecoes'?E[o.editoraId]?.nome||'':'',amb:o.ambito||''};drawGrp()}
+ const dl=$('#dlg');dl.classList.add('wide');if(!dl.open)dl.showModal();$('#dlg [data-k]')?.focus()}
+function usos(kind,id){return (ENT[kind].g()[id]||[]).length}
+function drawGrp(){const s=FORMS.grp,n=usos(s.kind,s.id);
+ $('#dlg').innerHTML=`<div class="dlg" data-form="grp"><div class="dh"><div><span class="eyebrow">Editar ${GNOME[s.kind]}</span><h2>${esc({colecoes:C,editoras:E,pessoas:P}[s.kind][s.id]?.nome||'')}</h2></div><button class="x" data-close aria-label="Fechar">✕</button></div>
+ <p class="lede">Aparece em ${n} ${n==1?'item':'itens'}. A mudança vale para todos eles.</p>
+ <div class="cad"><div class="span2">${fld('grp','Nome','nome','','',1)}</div>
+ ${s.kind=='colecoes'?`<div class="span2">${fld('grp','Editora da coleção','ed','Escolha ou digite','dl-ed')}</div>`:''}
+ ${s.kind=='editoras'?`<label class="f span2"><span>Âmbito</span><select data-k="amb">${['','Nacional','Internacional','Nacional / Internacional'].map(a=>`<option value="${a}" ${s.amb===a?'selected':''}>${a||'—'}</option>`).join('')}</select></label>`:''}</div>
+ <div class="dfoot"><small></small><div class="actions"><button class="btn" data-close>Cancelar</button><button class="btn pri" data-gsave>Salvar alterações</button></div></div></div>`}
+function saveGrp(){const s=FORMS.grp,nome=(s.nome||'').trim();if(!nome){toast('O nome não pode ficar vazio');return}
+ const outro=D[s.kind].find(x=>x.id!==s.id&&norm(x.nome)===norm(nome));if(outro&&!saveGrp.ok){saveGrp.ok=true;toast(`Já existe “${outro.nome}”. Clique de novo para salvar mesmo assim`);setTimeout(()=>saveGrp.ok=false,5000);return}saveGrp.ok=false;
+ const patch={nome};if(s.kind=='colecoes')patch.editoraId=idFor('editoras',s.ed,{ambito:'Nacional'});if(s.kind=='editoras')patch.ambito=s.amb;
+ salvarEdicao(s.kind,s.id,patch);dadosV++;$('#dlg').close();const y=scrollY;render(false);scrollTo(0,y);toast('Alterações salvas')}
+function drawLote(){const s=FORMS.lote,n=usos('obras',s.id);
+ $('#dlg').innerHTML=`<div class="dlg" data-form="lote"><div class="dh"><div><span class="eyebrow">Editar obra · ${n} ${n==1?'item':'itens'}</span><h2>${esc(s.id)}</h2></div><button class="x" data-close aria-label="Fechar">✕</button></div>
+ <p class="lede">O que você preencher aqui vale para todos os itens desta obra. Campos vazios ficam como estão em cada item.</p>
+ <div class="cad"><div class="span2">${fld('lote','Nome da obra','nome','','',1)}<small class="lede">Muda o começo do título de cada item (“${esc(s.id)}, N°1” vira “Novo nome, N°1”).</small></div>
+ <div class="f span2"><span>Formato</span>${lens('data-cf',s.f,[['','Manter'],...FMT.map(f=>[f,f])])}</div>
+ ${fld('lote','Coleção / série','col','Manter como está','dl-col')}${fld('lote','Editora','ed','Manter como está','dl-ed')}${fld('lote','Editora original','edi','Manter como está','dl-ed')}
+ ${fld('lote','Encadernação','enc','Manter como está','dl-enc')}${fld('lote','Categoria','cat','Manter como está','dl-cat')}${fld('lote','Gênero','gen','Manter como está','dl-gen')}</div>
+ <div class="dfoot"><small>Para mudar só um número, abra o item e use Editar.</small><div class="actions"><button class="btn" data-close>Cancelar</button><button class="btn pri" data-lsave>Aplicar a ${n} ${n==1?'item':'itens'}</button></div></div></div>`}
+function saveLote(){const s=FORMS.lote,g=[...(ENT.obras.g()[s.id]||[])],novo=(s.nome||'').trim();if(!novo){toast('O nome não pode ficar vazio');return}
+ const v=k=>(s[k]||'').trim(),p={};if(s.f)p.formato=s.f;if(v('enc'))p.encadernacao=v('enc');if(v('cat'))p.categoria=v('cat');if(v('gen'))p.genero=v('gen');
+ if(v('ed'))p.editoraNacId=idFor('editoras',v('ed'),{ambito:'Nacional'});if(v('edi'))p.editoraIntId=idFor('editoras',v('edi'),{ambito:'Internacional'});if(v('col'))p.colecaoId=idFor('colecoes',v('col'),{editoraId:p.editoraNacId||''});
+ let alvo=s.id;g.forEach(i=>{const pp={...p};if(novo!==s.id&&i.titulo.startsWith(s.id)){pp.titulo=novo+i.titulo.slice(s.id.length);alvo=base(pp.titulo)}if(Object.keys(pp).length)salvarEdicao('itens',i.id,pp)});
+ dadosV++;$('#dlg').close();if(tab=='obras'&&sel===s.id)sel=alvo;render(false);toast(`${g.length} ${g.length==1?'item atualizado':'itens atualizados'}`)}
+
+/* ---------- modo edição ---------- */
+let editMode=false;
+function setEditMode(on){if(on&&!podeEditar())return;editMode=on;document.body.classList.toggle('editando',on);$('#fab-e').setAttribute('aria-pressed',on);const y=scrollY;render(false);scrollTo(0,y);}
+const editBar=()=>editMode?`<div class="editbar"><span>✎ <b>Modo edição</b> · clique em um título, cartão ou no botão Editar do grupo para alterar.</span><button class="btn sm" data-modo>Concluir</button></div>`:'';
+
+/* ---------- filtros ---------- */
+let fed='',fcol='',fgen='',fcat='';
+const passa=(i,sk)=>(sk==='fm'||!fm||i.formato==fm)&&(sk==='fs'||!fs||fs==stt(i))&&(sk==='fed'||!fed||i.editoraNacId==fed)&&(sk==='fcol'||!fcol||i.colecaoId==fcol)&&(sk==='fgen'||!fgen||i.genero==fgen)&&(sk==='fcat'||!fcat||i.categoria==fcat);
+const nFiltros=()=>[fs,fm,fed,fcol,fgen,fcat].filter(Boolean).length;
+const COMFILTRO=['acervo','leituras','relatorios','obras','colecoes','editoras','pessoas'];
+function chipsFiltro(){const a=[];if(fs)a.push(['fs',ST[fs]]);if(fm)a.push(['fm',fm]);if(fed)a.push(['fed','Editora: '+(E[fed]?.nome||fed)]);if(fcol)a.push(['fcol','Coleção: '+(C[fcol]?.nome||fcol)]);if(fgen)a.push(['fgen',fgen]);if(fcat)a.push(['fcat',fcat]);
+ return a.length?`<section class="fchips"><span class="kl">Filtros</span>${a.map(([k,l])=>`<button class="chip on" data-fclr="${k}" title="Tirar filtro">${esc(l)} <b>✕</b></button>`).join('')}<button class="lnk" data-fclr="*">Limpar tudo</button></section>`:''}
+function setFiltro(k,v){({fs:()=>fs=v,fm:()=>fm=v,fed:()=>fed=v,fcol:()=>fcol=v,fgen:()=>fgen=v,fcat:()=>fcat=v})[k]();lim=STEP}
+function filtroAberto(){return $('#fil').classList.contains('open')}
+function abrirFiltros(o){const f=$('#fil'),sc=$('#fscrim');if(o){if(!COMFILTRO.includes(tab)){hist=[];show('acervo',null,false)}drawFiltros();f.classList.add('open');sc.hidden=false;requestAnimationFrame(()=>sc.classList.add('on'));f.querySelector('button')?.focus()}else{f.classList.remove('open');sc.classList.remove('on');setTimeout(()=>{if(!filtroAberto())sc.hidden=true},250)}$('#fab-f').setAttribute('aria-expanded',!!o)}
+function drawFiltros(){const base0=tab=='leituras'?D.itens.filter(i=>stt(i)!='n'):D.itens,cnt=(f,sk)=>{const o={};base0.forEach(i=>{if(!passa(i,sk))return;const k=f(i);if(k)o[k]=(o[k]||0)+1});return o};
+ const sel_=(k,cur,label,obj,nm)=>`<label class="f"><span>${label}</span><select data-fsel="${k}"><option value="">Todas</option>${Object.entries(obj).concat(cur&&!obj[cur]?[[cur,0]]:[]).sort((a,b)=>(nm(a[0])||'').localeCompare(nm(b[0])||'','pt')).map(([id,n])=>`<option value="${esc(id)}" ${cur===id?'selected':''}>${esc(nm(id))} (${n})</option>`).join('')}</select></label>`;
+ const tot=base0.filter(i=>passa(i)).length,cs={l:0,a:0,n:0},cf=cnt(i=>i.formato,'fm');base0.forEach(i=>{if(passa(i,'fs'))cs[stt(i)]++});
+ $('#fil').innerHTML=`<div class="fh"><h3>Filtros</h3><button class="x" data-ffech aria-label="Fechar filtros">✕</button></div>
+ <div class="fb"><div class="f"><span>Status de leitura</span>${lens('data-fs',fs,[['','Todos'],['l',`Lidos`,cs.l],['a','Em andamento',cs.a],...(tab=='leituras'?[]:[['n','Não lidos',cs.n]])])}</div>
+ <div class="f"><span>Formato</span>${lens('data-fm',fm,[['','Todos'],...FMT.map(f=>[f,f,cf[f]||0])])}</div>
+ ${sel_('fed',fed,'Editora',cnt(i=>i.editoraNacId,'fed'),id=>E[id]?.nome||id)}${sel_('fcol',fcol,'Coleção',cnt(i=>i.colecaoId,'fcol'),id=>C[id]?.nome||id)}${sel_('fgen',fgen,'Gênero',cnt(i=>i.genero,'fgen'),x=>x)}${sel_('fcat',fcat,'Categoria',cnt(i=>i.categoria,'fcat'),x=>x)}</div>
+ <div class="ff"><button class="btn" data-fclr="*">Limpar</button><button class="btn pri" data-ffech>Ver ${tot} ${tot==1?'item':'itens'}</button></div>`}
 
 /* ---------- navegação e render ---------- */
 function buildNav(){$('#nav').innerHTML='<span class="bolha" id="bolha" aria-hidden="true"></span>'+NAV.map(([g,a])=>`<div class="side-lab">${g}</div>`+a.map(([k,l])=>`<button data-nav="${k}">${icon(k)}<span>${l}</span><span class="count" data-c="${k}" hidden></span></button>`).join('')).join('')}
@@ -525,9 +634,10 @@ function render(anim=true){const V=(R[tab]||R.home)(),[t0,s0]=META[tab]||META.ho
  const n=V.n,np=$('#tt-n');np.hidden=n==null;if(n!=null){const U=!sel&&{obras:['obra','obras'],colecoes:['coleção','coleções'],editoras:['editora','editoras'],pessoas:['pessoa','pessoas'],mapa:['história','histórias'],wishlist:['desejo','desejos']}[tab]||['item','itens'];np.textContent=`${n.toLocaleString('pt-BR')} ${n==1?U[0]:U[1]}`}
  $('#gq').placeholder=V.ph||'Buscar no acervo…';
  $('#ava').innerHTML=icon(tab)+(HERO[tab]&&!sel?`<img src="img/${HERO[tab]}.png" alt="" onerror="this.remove()">`:'');
- const v=$('#v');v.classList.remove('enter');v.innerHTML=V.html;
+ const v=$('#v');v.classList.remove('enter');v.innerHTML=editBar()+V.html;
  if(anim){[...v.children].forEach((c,k)=>c.style.setProperty('--i',Math.min(k,8)));void v.offsetWidth;v.classList.add('enter');countUp(v);scrollTo({top:0,behavior:'instant'})}
  requestAnimationFrame(()=>$$('[data-ring]').forEach(c=>c.style.strokeDashoffset=c.dataset.ring));
+ const nf=nFiltros();$('#fb-n').hidden=!nf;$('#fb-n').textContent=nf;if(filtroAberto())drawFiltros();listas();
  updNav()}
 function show(t,s=null,push=true){if(push&&(t!==tab||s!==sel))hist.push([tab,sel,q]);tab=t;sel=s;q='';lim=STEP;$('#gq').value='';$('#gc').hidden=true;$('#gk').hidden=false;sideOpen(false);render(true)}
 function back(){const h=hist.pop();if(!h)return;tab=h[0];sel=h[1];q=h[2]||'';lim=STEP;$('#gq').value=q;$('#gc').hidden=!q;$('#gk').hidden=!!q;render(true)}
@@ -540,22 +650,22 @@ let dirty=false;
 function openItem(id){const i=IT[id];if(!i)return;const e=E[i.editoraNacId],ei=E[i.editoraIntId],c=C[i.colecaoId],ob=base(i.titulo);
  const ppl=ids=>ids.filter(p=>P[p]).map(p=>`<button class="lnk" data-go="pessoas|${p}">${esc(P[p].nome)}</button>`).join(', ')||'—';
  const ln=(t,x,nm)=>x?`<button class="lnk" data-go="${t}|${esc(x)}">${esc(nm)}</button>`:'—';
- $('#dlg').innerHTML=`<div class="dlg"><div class="dh"><div><span class="eyebrow">${esc(i.formato)}${i.encadernacao?' · '+esc(i.encadernacao):''}</span><h2>${esc(i.titulo)}</h2></div><button class="x" data-close aria-label="Fechar">✕</button></div>
+ $('#dlg').innerHTML=`<div class="dlg"><div class="dh"><div><span class="eyebrow">${esc(i.formato)}${i.encadernacao?' · '+esc(i.encadernacao):''}</span><h2>${esc(i.titulo)}</h2></div><div class="actions" style="flex-wrap:nowrap"><button class="btn sm" data-iedit="${i.id}">✎ Editar</button><button class="x" data-close aria-label="Fechar">✕</button></div></div>
  <div class="chips">${[i.categoria,i.genero].filter(Boolean).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>
  <dl class="kv"><dt>Obra</dt><dd>${ln('obras',ob,ob)}</dd><dt>Coleção</dt><dd>${c?ln('colecoes',c.id,c.nome):'—'}</dd><dt>Editora</dt><dd>${e?ln('editoras',e.id,e.nome):'—'}</dd>${ei&&ei!==e?`<dt>Editora original</dt><dd>${esc(ei.nome)}</dd>`:''}${i.formato=='Mangá'?`<dt>Mangaká</dt><dd>${ppl([...new Set([...i.roteiristaIds,...i.artistaIds])])}</dd>`:i.formato=='Livro'?`<dt>Autor</dt><dd>${ppl(i.roteiristaIds.length?i.roteiristaIds:i.artistaIds)}</dd>`:`<dt>Roteiro</dt><dd>${ppl(i.roteiristaIds)}</dd><dt>Arte</dt><dd>${ppl(i.artistaIds)}</dd>`}</dl>
  <div style="display:grid;gap:8px"><span class="kl">Status de leitura</span>${lens('data-set',stt(i),['n','a','l'].map(s=>[s,ST[s]]))}</div>${isMine(i)?`<div class="dfoot"><small>Cadastrado por você</small><button class="btn sm del" data-idel="${i.id}">Excluir do acervo</button></div>`:''}</div>`;
- $('#dlg').dataset.id=id;dirty=false;$('#dlg').showModal()}
+ $('#dlg').dataset.id=id;dirty=false;$('#dlg').classList.remove('wide');if(!$('#dlg').open)$('#dlg').showModal()}
 $('#dlg').addEventListener('close',()=>{if(dirty&&!['acervo','leituras','wishlist','importar'].includes(tab)||dirty&&fs){const y=scrollY;render(false);scrollTo(0,y)}});
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
 function refreshSt(id){const i=IT[id];$$(`[data-t="${id}"]`).forEach(b=>{b.outerHTML=stBtn(i)});$$(`[data-t="${id}"]`).forEach(b=>b.classList.add('pop'));updNav()}
 
 /* ---------- eventos ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data-go],[data-t],[data-back],[data-u],[data-pin],[data-wadd],[data-wdel],[data-wdone],[data-url],[data-fm],[data-fs],[data-ord],[data-more],[data-open],[data-set],[data-close],[data-tema],[data-cf],[data-cs],[data-padd],[data-pdel],[data-csave],[data-cclear],[data-idel],[data-exp],[data-rok]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data-go],[data-t],[data-back],[data-u],[data-pin],[data-wadd],[data-wdel],[data-wdone],[data-url],[data-fm],[data-fs],[data-ord],[data-more],[data-open],[data-set],[data-close],[data-tema],[data-cf],[data-cs],[data-padd],[data-pdel],[data-csave],[data-cclear],[data-idel],[data-exp],[data-rok],[data-iedit],[data-gedit],[data-esave],[data-gsave],[data-lsave],[data-modo],[data-filtros],[data-ffech],[data-fclr]');if(!t)return;const d=t.dataset;
  const inDlg=t.closest('dialog');if(inDlg&&('go'in d||'nav'in d))$('#dlg').close();
  if('nav'in d){hist=[];show(d.nav,null,false)}
- else if('go'in d){const k=d.go.indexOf('|');show(d.go.slice(0,k),d.go.slice(k+1))}
+ else if('go'in d){const k=d.go.indexOf('|');if(editMode&&t.classList.contains('ecard'))editGrupo(d.go.slice(0,k),d.go.slice(k+1));else show(d.go.slice(0,k),d.go.slice(k+1))}
  else if('back'in d)back();
- else if('open'in d)openItem(d.open);
+ else if('open'in d){if(editMode)editItem(d.open);else openItem(d.open)}
  else if('close'in d)$('#dlg').close();
  else if('set'in d){const id=$('#dlg').dataset.id;setSt(id,d.set);dirty=true;$$('#dlg [data-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===d.set));refreshSt(id);toast('Marcado como '+ST[d.set].toLowerCase())}
  else if('t'in d){const i=IT[d.t],s=NEXT[stt(i)];setSt(d.t,s);refreshSt(d.t);toast('Marcado como '+ST[s].toLowerCase())}
@@ -566,31 +676,40 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data
  else if('ord'in d){ord=d.ord;render(false)}
  else if('more'in d){lim+=STEP;const y=scrollY;render(false);scrollTo(0,y)}
  else if('wadd'in d){const v=$('#wt').value.trim();if(!v){$('#wt').focus();return}wish.unshift({id:'W'+Date.now(),t:v,f:$('#wf').value,p:$('#wp').value,o:$('#wo').value.trim()});sv('wish',wish);render(false);toast('Adicionado à wishlist')}
- else if('cf'in d){cad.f=d.cf;render(false)}
- else if('cs'in d){cad.st=d.cs;$$('[data-cs]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cs===d.cs))}
- else if('padd'in d)addPerson(d.padd)
- else if('pdel'in d){const[r,k]=d.pdel.split('|');cad[r].splice(+k,1);render(false)}
+ else if('cf'in d){const fn=t.closest('[data-form]')?.dataset.form||'cad';FS(fn).f=d.cf;reform(fn)}
+ else if('cs'in d){const fn=t.closest('[data-form]')?.dataset.form||'cad';FS(fn).st=d.cs;t.closest('.lens').querySelectorAll('[data-cs]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cs===d.cs))}
+ else if('padd'in d){const fn=t.closest('[data-form]')?.dataset.form||'cad';addPerson(fn,d.padd)}
+ else if('pdel'in d){const fn=t.closest('[data-form]')?.dataset.form||'cad';const[r,k]=d.pdel.split('|');FS(fn)[r].splice(+k,1);reform(fn)}
  else if('csave'in d)saveCad()
  else if('cclear'in d){cad=newCad();render(false)}
  else if('idel'in d)delItem(d.idel)
  else if('exp'in d)exportar(d.exp)
  else if('rok'in d)doRestore()
+ else if('iedit'in d)editItem(d.iedit)
+ else if('gedit'in d){const k=d.gedit.indexOf('|');editGrupo(d.gedit.slice(0,k),d.gedit.slice(k+1))}
+ else if('esave'in d)saveEd()
+ else if('gsave'in d)saveGrp()
+ else if('lsave'in d)saveLote()
+ else if('modo'in d)setEditMode(!editMode)
+ else if('filtros'in d)abrirFiltros(!filtroAberto())
+ else if('ffech'in d)abrirFiltros(false)
+ else if('fclr'in d){if(d.fclr==='*'){fs=fm=fed=fcol=fgen=fcat=''}else setFiltro(d.fclr,'');lim=STEP;render(false)}
  else if('wdone'in d){const w=wish.find(x=>x.id==d.wdone);wish=wish.filter(x=>x.id!=d.wdone);sv('wish',wish);if(w){cad=newCad();cad.t=w.t;if(FMT.includes(w.f))cad.f=w.f;else if(w.f)cad.enc=w.f}hist=[];show('cadastrar',null,false);toast('Boa compra! Complete o cadastro')}
  else if('wdel'in d){wish=wish.filter(w=>w.id!=d.wdel);sv('wish',wish);render(false);toast('Removido')}
  else if('url'in d)fromUrl($('#ul').value)
  else if('tema'in d){TEMA.set(d.tema);temaSeg()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#wt,#wo')){$('[data-wadd]')?.click()}
  if(e.key==='/'&&!e.target.matches('input,textarea,select')){e.preventDefault();$('#gq').focus()}
- if(e.key==='Escape'){if($('#side').classList.contains('open'))sideOpen(false);else if(document.activeElement===$('#gq')&&q){$('#gc').click()}}});
-document.addEventListener('change',e=>{if(e.target.id=='fl'){const f=e.target.files[0];if(f)f.text().then(ingest)}if(e.target.id=='rf'){const f=e.target.files[0];if(f)f.text().then(prepRestore)}});
-document.addEventListener('input',e=>{const k=e.target.dataset?.cad;if(k){cad[k]=e.target.value;if(['t','de','ate','col'].includes(k)&&$('#nprev'))$('#nprev').innerHTML=numPrev()}});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.dataset?.pin2){e.preventDefault();addPerson(e.target.dataset.pin2)}else if(e.target.dataset?.cad==='t'){e.preventDefault();saveCad()}});
+ if(e.key==='Escape'){if(filtroAberto())abrirFiltros(false);else if($('#side').classList.contains('open'))sideOpen(false);else if(document.activeElement===$('#gq')&&q){$('#gc').click()}}});
+document.addEventListener('change',e=>{if(e.target.id=='fl'){const f=e.target.files[0];if(f)f.text().then(ingest)}if(e.target.id=='rf'){const f=e.target.files[0];if(f)f.text().then(prepRestore)}if(e.target.dataset?.fsel){setFiltro(e.target.dataset.fsel,e.target.value);render(false)}});
+document.addEventListener('input',e=>{const k=e.target.dataset?.k;if(!k)return;const fn=e.target.closest('[data-form]')?.dataset.form;if(!fn||!FS(fn))return;FS(fn)[k]=e.target.value;if(fn==='cad'&&['t','de','ate','col'].includes(k)&&$('#nprev'))$('#nprev').innerHTML=numPrev()});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='SELECT')return;const fn=e.target.closest?.('[data-form]')?.dataset.form;if(!fn)return;if(e.target.dataset?.pp){e.preventDefault();addPerson(fn,e.target.dataset.pp)}else if(e.target.dataset?.k&&(fn!=='cad'||e.target.dataset.k==='t')){e.preventDefault();({cad:saveCad,ed:saveEd,grp:saveGrp,lote:saveLote})[fn]?.()}});
 let tq;
 $('#gq').addEventListener('input',e=>{q=e.target.value;lim=STEP;$('#gc').hidden=!q;$('#gk').hidden=!!q;
  if(!SEARCH[tab]){hist.push([tab,sel,'']);tab='acervo';sel=null;fs='';fm='';render(true);return}
  clearTimeout(tq);tq=setTimeout(()=>render(false),110)});
 $('#gc').onclick=()=>{$('#gq').value='';q='';$('#gc').hidden=true;$('#gk').hidden=false;render(false);$('#gq').focus()};
-$('#burger').onclick=()=>sideOpen(true);$('#scrim').onclick=()=>sideOpen(false);
+$('#burger').onclick=()=>sideOpen(true);$('#fscrim').onclick=()=>abrirFiltros(false);$('#scrim').onclick=()=>sideOpen(false);
 /* tooltip e brilho que segue o ponteiro */
 function showTip(t,x,y){const el=$('#tip');el.textContent=t;el.hidden=false;const r=el.getBoundingClientRect();let l=x+14,tp=y-r.height-12;if(l+r.width>innerWidth-8)l=x-r.width-14;if(tp<8)tp=y+18;el.style.left=l+'px';el.style.top=tp+'px'}
 document.addEventListener('pointermove',e=>{const s=e.target.closest?.('[data-tip]');if(s)showTip(s.dataset.tip,e.clientX,e.clientY);else $('#tip').hidden=true;
