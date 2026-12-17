@@ -453,8 +453,12 @@ R.acervo=vList;R.leituras=vList;
 function vEnt(){const en=ENT[tab],G=en.g();
  if(sel){const g=G[sel]||[],nm=en.nm(sel),r=g.filter(isR).length,a=g.filter(isP).length,qq=norm(q),gf=g.filter(i=>(!q||norm(i.titulo).includes(qq))&&passa(i));
   let extra='';
-  if(tab=='editoras'){const cs=[...new Set(g.map(i=>i.colecaoId))].filter(c=>C[c]);if(cs.length)extra=`<section class="panel"><h3>Coleções desta editora</h3><div class="chips">${cs.map(c=>`<button class="chip" data-go="colecoes|${c}">${esc(C[c].nome)}<small>${(ENT.colecoes.g()[c]||[]).length}</small></button>`).join('')}</div></section>`}
-  else if(tab=='colecoes'||tab=='obras'||tab=='pessoas'||tab=='personagens'){const es=[...new Set(g.map(i=>i.editoraNacId))].filter(e=>E[e]);const ps=tab=='pessoas'?[]:[...new Set(g.flatMap(i=>[...i.roteiristaIds,...i.artistaIds]))].filter(p=>P[p]).slice(0,14);
+  if(tab=='personagens'){const ob={},co={};g.forEach(i=>{const o=base(i.titulo);ob[o]=(ob[o]||0)+1;if(C[i.colecaoId])co[i.colecaoId]=(co[i.colecaoId]||0)+1});
+   const obs=Object.entries(ob).sort((a,b)=>a[0].localeCompare(b[0],'pt',{numeric:true})),cos=Object.entries(co).sort((a,b)=>C[a[0]].nome.localeCompare(C[b[0]].nome,'pt'));
+   extra=`<div class="grid2"><section class="panel"><div class="ph"><h3>Obras</h3><span class="npill">${obs.length}</span></div>${obs.length?`<div class="chips">${obs.map(([o,n])=>`<button class="chip" data-go="obras|${esc(o)}">${esc(o)}<small>${n}</small></button>`).join('')}</div>`:`<div class="empty">Ainda não está ligado a nenhuma obra.${editor?' Use ✎ Editar personagem para escolher as obras.':''}</div>`}</section>
+   <section class="panel"><div class="ph"><h3>Coleções</h3><span class="npill">${cos.length}</span></div>${cos.length?`<div class="chips">${cos.map(([c,n])=>`<button class="chip" data-go="colecoes|${c}">${esc(C[c].nome)}<small>${n}</small></button>`).join('')}</div>`:'<div class="empty">Aparece aqui quando as obras do personagem tiverem coleção.</div>'}</section></div>`}
+  else if(tab=='editoras'){const cs=[...new Set(g.map(i=>i.colecaoId))].filter(c=>C[c]);if(cs.length)extra=`<section class="panel"><h3>Coleções desta editora</h3><div class="chips">${cs.map(c=>`<button class="chip" data-go="colecoes|${c}">${esc(C[c].nome)}<small>${(ENT.colecoes.g()[c]||[]).length}</small></button>`).join('')}</div></section>`}
+  else if(tab=='colecoes'||tab=='obras'||tab=='pessoas'){const es=[...new Set(g.map(i=>i.editoraNacId))].filter(e=>E[e]);const ps=tab=='pessoas'?[]:[...new Set(g.flatMap(i=>[...i.roteiristaIds,...i.artistaIds]))].filter(p=>P[p]).slice(0,14);
    const pgs=tab=='personagens'?[]:[...new Set(g.flatMap(i=>i.personagemIds||[]))].filter(p=>PG[p]).slice(0,20);
    if(es.length||ps.length||pgs.length)extra=`<section class="panel">${es.length?`<div class="chips"><span class="kl" style="align-self:center;margin-right:4px">Editora${es.length>1?'s':''}</span>${es.map(e=>`<button class="chip" data-go="editoras|${e}">${esc(E[e].nome)}</button>`).join('')}</div>`:''}${ps.length?`<div class="chips"><span class="kl" style="align-self:center;margin-right:4px">Criadores</span>${ps.map(p=>`<button class="chip" data-go="pessoas|${p}">${esc(P[p].nome)}</button>`).join('')}</div>`:''}${pgs.length?`<div class="chips"><span class="kl" style="align-self:center;margin-right:4px">Personagens</span>${pgs.map(p=>`<button class="chip" data-go="personagens|${p}">${esc(PG[p].nome)}</button>`).join('')}</div>`:''}</section>`}
   return {t:nm,s:`${META[tab][0]} · ${pct(r,g.length)}% lido`,n:g.length,ph:'Buscar neste grupo…',html:`<div class="crumb">${bk()}<button class="btn sm" data-gedit="${tab}|${esc(sel)}" style="margin-left:auto">✎ Editar ${GNOME[tab]}</button></div><section class="kpis">${kpi('Itens',g.length)}${kpi('Lidos',r,pct(r,g.length)+'%',pct(r,g.length),'k-l')}${kpi('Em andamento',a,null,null,'k-a')}${kpi('Não lidos',g.length-r-a,null,null,'k-n')}</section>${extra}${chipsFiltro()}${tbl(gf)}`}}
@@ -464,13 +468,22 @@ function vEnt(){const en=ENT[tab],G=en.g();
  L.sort(ord=='az'?(a,b)=>a.nm.localeCompare(b.nm,'pt',{numeric:true}):ord=='pct'?(a,b)=>(b.r/(b.l.length||1))-(a.r/(a.l.length||1))||b.l.length-a.l.length:(a,b)=>b.l.length-a.l.length||a.nm.localeCompare(b.nm,'pt'));
  const total=Object.keys(G).length;
  return {n:L.length,ph:SEARCH[tab],html:`${PER?addPersPanel():''}${chipsFiltro()}<section class="filters">${lens('data-ord',ord,[['n','Mais itens'],['az','A–Z'],['pct','Mais lidos']])}</section>
- ${L.length?`<div class="egrid">${L.map((x,k)=>{const p=pct(x.r,x.l.length);return `<button class="ecard${p==100?' done':''}" style="--j:${Math.min(k,24)}" data-go="${tab}|${esc(x.id)}"><b>${esc(x.nm)}</b><span class="ek">${x.l.length} <small>${x.l.length==1?'item':'itens'} · ${p}% lido</small></span><div class="meter"><i style="width:${p}%"></i></div></button>`}).join('')}</div>`:`<div class="empty">${q?`Nada encontrado para “${esc(q)}”`:PER&&!nFiltros()?'Ainda não há personagens cadastrados. Adicione aqui em cima ou marque os personagens ao cadastrar ou editar uma obra':'Nenhum resultado com esses filtros'}.</div>`}`}}
+ ${L.length?`<div class="egrid">${L.map((x,k)=>{const p=pct(x.r,x.l.length);return `<button class="ecard${p==100?' done':''}" style="--j:${Math.min(k,24)}" data-go="${tab}|${esc(x.id)}"><b>${esc(x.nm)}</b><span class="ek">${PER?`${new Set(x.l.map(i=>base(i.titulo))).size} <small>${new Set(x.l.map(i=>base(i.titulo))).size==1?'obra':'obras'} · ${x.l.length} ${x.l.length==1?'item':'itens'}</small>`:`${x.l.length} <small>${x.l.length==1?'item':'itens'} · ${p}% lido</small>`}</span><div class="meter"><i style="width:${p}%"></i></div></button>`}).join('')}</div>`:`<div class="empty">${q?`Nada encontrado para “${esc(q)}”`:PER&&!nFiltros()?'Ainda não há personagens cadastrados. Adicione aqui em cima ou marque os personagens ao cadastrar ou editar uma obra':'Nenhum resultado com esses filtros'}.</div>`}`}}
 R.obras=R.colecoes=R.editoras=R.pessoas=R.personagens=vEnt;
+const obrasNomes=()=>Object.keys(ENT.obras.g()).sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+const obraCanon=v=>{const n=norm(v);return obrasNomes().find(o=>norm(o)===n)||''};
+const obrasDe=pid=>[...new Set((ENT.personagens.g()[pid]||[]).map(i=>base(i.titulo)))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+function ligarObra(pid,obra,on){(ENT.obras.g()[obra]||[]).forEach(i=>{const a=i.personagemIds||[],tem=a.includes(pid);if(on&&!tem)salvarEdicao('itens',i.id,{personagemIds:[...a,pid]});if(!on&&tem)salvarEdicao('itens',i.id,{personagemIds:a.filter(x=>x!==pid)})})}
+const dlObras=()=>dlist('dl-obr',obrasNomes());
 const avisoPers=()=>`<section class="panel"><b class="err">Falta um passo no Supabase para salvar personagens.</b><p class="lede">Abra o Supabase → SQL Editor, cole o arquivo <b>supabase/2-personagens.sql</b> (está no GitHub, junto do site), clique em Run e recarregue esta página.</p></section>`;
-const addPersPanel=()=>SEM_PERS?avisoPers():editor?`<section class="panel"><h3>Adicionar personagem</h3><div class="form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="flex:1;min-width:220px"><span>Nome</span><input id="pg-n" list="dl-per" placeholder="Ex.: Batman, Mulher-Maravilha" autocomplete="off"></label><button class="btn pri" data-pgadd>Adicionar</button></div><p class="lede" style="margin-top:8px">Para ligar um personagem às histórias, marque-o ao cadastrar uma obra ou em Editar (no item ou na obra inteira).</p></section>`:'';
-function addPersonagem(){if(!podeEditar())return;if(SEM_PERS){toast('Rode o arquivo 2-personagens.sql no Supabase primeiro');return}const inp=$('#pg-n'),v=(inp?.value||'').trim();if(!v){inp?.focus();return}
- if(D.personagens.some(x=>norm(x.nome)===norm(v))){toast(`“${v}” já está na lista`);inp.select();return}
- idFor('personagens',v);gravaNovos();resetGroups();render(false);toast('Personagem adicionado');$('#pg-n')?.focus()}
+const obrField=(fn,l='Obras em que aparece')=>pfield(fn,l,'obr','dl-obr',['Escolha uma obra e Enter','Mais uma obra…']);
+const addPersPanel=()=>{if(SEM_PERS)return avisoPers();if(!editor)return '';FORMS.pnew=FORMS.pnew||{nome:'',obr:[]};
+ return `<section class="panel"><h3>Adicionar personagem</h3><div class="cad" data-form="pnew"><div class="span2">${fld('pnew','Nome','nome','Ex.: Batman, Mulher-Maravilha','dl-per',1)}</div><div class="span2">${obrField('pnew')}</div></div>${dlObras()}
+ <div class="actions" style="justify-content:flex-end"><span class="lede" style="margin-right:auto">O personagem entra em todos os itens das obras escolhidas e, por elas, nas coleções.</span><button class="btn pri" data-pgadd>Adicionar personagem</button></div></section>`};
+function addPersonagem(){if(!podeEditar())return;if(SEM_PERS){toast('Rode o arquivo 2-personagens.sql no Supabase primeiro');return}const s=FORMS.pnew||{nome:'',obr:[]},inp=$('[data-form="pnew"] [data-k="nome"]'),v=(s.nome||'').trim();if(!v){inp?.focus();toast('Escreva o nome do personagem');return}
+ const ja=D.personagens.find(x=>norm(x.nome)===norm(v));if(ja&&!s.obr.length){toast(`“${ja.nome}” já está na lista`);inp?.select();return}
+ const id=ja?ja.id:idFor('personagens',v);gravaNovos();s.obr.forEach(o=>ligarObra(id,o,true));resetGroups();dadosV++;const n=s.obr.length;FORMS.pnew={nome:'',obr:[]};render(false);
+ toast(n?`${ja?'Atualizado':'Adicionado'} e ligado a ${n==1?'1 obra':n+' obras'}`:'Personagem adicionado');$('[data-form="pnew"] [data-k="nome"]')?.focus()}
 
 /* mapa */
 const SET={dc:[['Gotham',40.7,-74.2,['batman','gotham','coringa','robin','cavaleiro das trevas','bruxas','silêncio','corujas','dpgc','arkham'],2],['Metropolis',36,-63,['superman','krypton','luthor','superboy','shazam']],['Central City',39.1,-94.6,['flash'],1],['Coast City',33,-117,['lanterna verde'],3],['Themyscira',33.5,-30,['mulher']],['San Francisco',37.8,-122.4,['titãs','novos titãs','justiça jovem'],1],['Star City',47.6,-122.3,['arqueiro'],1],['Londres',51.5,-0.1,['hellblazer','constantine']],['Texas',31,-99,['preacher']],['Savage Dragon · Chicago',41.9,-87.6,['savage dragon']]],
@@ -596,8 +609,8 @@ function camposObra(fn){const s=FS(fn);return `${fld(fn,'Coleção / série','co
  <div class="span2 ${s.f=='Mangá'||s.f=='Livro'?'':'two'}">${s.f=='Mangá'?pfield(fn,'Mangaká','rot'):s.f=='Livro'?pfield(fn,'Autor','rot'):pfield(fn,'Roteiro','rot')+pfield(fn,'Arte','art')}</div>
  <div class="span2">${persField(fn)}</div>`}
 const persField=(fn,l='Personagens')=>pfield(fn,l,'per','dl-per',['Ex.: Batman, e Enter','Mais um personagem…']);
-function reform(fn,focus){if(fn==='cad')render(false);else if(fn==='ed')drawEd();else if(fn==='lote')drawLote();else if(fn==='grp')drawGrp();if(focus)$(`[data-form="${fn}"] ${focus}`)?.focus()}
-function addPerson(fn,r){const box=$(`[data-form="${fn}"]`),inp=box?.querySelector(`[data-pp="${r}"]`),v=(inp?.value||'').trim(),s=FS(fn);if(!v){inp?.focus();return}if(r==='per'&&SEM_PERS){toast('Rode o arquivo 2-personagens.sql no Supabase primeiro');return}if(!s[r].some(x=>norm(x)===norm(v)))s[r].push(v);reform(fn,`[data-pp="${r}"]`)}
+function reform(fn,focus){if(fn==='cad'||fn==='pnew')render(false);else if(fn==='ed')drawEd();else if(fn==='lote')drawLote();else if(fn==='grp')drawGrp();if(focus)$(`[data-form="${fn}"] ${focus}`)?.focus()}
+function addPerson(fn,r){const box=$(`[data-form="${fn}"]`),inp=box?.querySelector(`[data-pp="${r}"]`),v=(inp?.value||'').trim(),s=FS(fn);if(!v){inp?.focus();return}if(r==='per'&&SEM_PERS){toast('Rode o arquivo 2-personagens.sql no Supabase primeiro');return}if(r==='obr'){const c=obraCanon(v);if(!c){toast(`Não achei a obra “${v}”. Escolha uma da lista`);inp?.select();return}inp.value='';if(!s[r].includes(c))s[r].push(c);reform(fn,`[data-pp="${r}"]`);return}if(!s[r].some(x=>norm(x)===norm(v)))s[r].push(v);reform(fn,`[data-pp="${r}"]`)}
 const nomesDe=ids=>ids.map(p=>P[p]?.nome).filter(Boolean);
 
 /* ---------- gravação (único ponto que muda quando ligar o Supabase) ---------- */
@@ -623,7 +636,7 @@ function saveEd(){if(!podeEditar())return;const s=FORMS.ed,i=IT[s.id];const t=(s
 const GNOME={obras:'obra',colecoes:'coleção',editoras:'editora',pessoas:'pessoa',personagens:'personagem'};
 function editGrupo(kind,id){if(!podeEditar())return;listas();
  if(kind=='obras'){FORMS.lote={id,nome:id,f:'',col:'',ed:'',edi:'',enc:'',cat:'',gen:'',per:[]};drawLote()}
- else{const o={colecoes:C,editoras:E,pessoas:P,personagens:PG}[kind][id];if(!o)return;FORMS.grp={kind,id,nome:o.nome,ed:kind=='colecoes'?E[o.editoraId]?.nome||'':'',amb:o.ambito||''};drawGrp()}
+ else{const o={colecoes:C,editoras:E,pessoas:P,personagens:PG}[kind][id];if(!o)return;FORMS.grp={kind,id,nome:o.nome,ed:kind=='colecoes'?E[o.editoraId]?.nome||'':'',amb:o.ambito||'',obr:kind=='personagens'?obrasDe(id):[],obr0:kind=='personagens'?obrasDe(id):[]};drawGrp()}
  const dl=$('#dlg');dl.classList.add('wide');if(!dl.open)dl.showModal();$('#dlg [data-k]')?.focus()}
 function usos(kind,id){return (ENT[kind].g()[id]||[]).length}
 function drawGrp(){const s=FORMS.grp,n=usos(s.kind,s.id);
@@ -631,7 +644,8 @@ function drawGrp(){const s=FORMS.grp,n=usos(s.kind,s.id);
  <p class="lede">Aparece em ${n} ${n==1?'item':'itens'}. A mudança vale para todos eles.</p>
  <div class="cad"><div class="span2">${fld('grp','Nome','nome','','',1)}</div>
  ${s.kind=='colecoes'?`<div class="span2">${fld('grp','Editora da coleção','ed','Escolha ou digite','dl-ed')}</div>`:''}
- ${s.kind=='editoras'?`<label class="f span2"><span>Âmbito</span><select data-k="amb">${['','Nacional','Internacional','Nacional / Internacional'].map(a=>`<option value="${a}" ${s.amb===a?'selected':''}>${a||'—'}</option>`).join('')}</select></label>`:''}</div>
+ ${s.kind=='editoras'?`<label class="f span2"><span>Âmbito</span><select data-k="amb">${['','Nacional','Internacional','Nacional / Internacional'].map(a=>`<option value="${a}" ${s.amb===a?'selected':''}>${a||'—'}</option>`).join('')}</select></label>`:''}
+ ${s.kind=='personagens'?`<div class="span2">${obrField('grp')}<small class="lede">Tirar uma obra daqui tira o personagem de todos os itens dela.</small></div>${dlObras()}`:''}</div>
  <div class="dfoot"><small></small><div class="actions"><button class="btn" data-close>Cancelar</button><button class="btn pri" data-gsave>Salvar alterações</button></div></div>${s.kind=='personagens'?`<div class="dfoot" style="border-top:0;padding-top:0"><small>Tira o personagem de ${n==1?'1 item':n+' itens'} e da lista.</small><button class="btn sm del" data-pgdel="${esc(s.id)}">Excluir personagem</button></div>`:''}</div>`}
 function delPersonagem(id){if(!podeEditar()||!PG[id])return;if(delPersonagem.p!==id){delPersonagem.p=id;toast('Clique de novo em excluir para confirmar');setTimeout(()=>{if(delPersonagem.p===id)delPersonagem.p=null},4000);return}delPersonagem.p=null;
  D.itens.filter(i=>(i.personagemIds||[]).includes(id)).forEach(i=>salvarEdicao('itens',i.id,{personagemIds:i.personagemIds.filter(x=>x!==id)}));
@@ -640,7 +654,8 @@ function delPersonagem(id){if(!podeEditar()||!PG[id])return;if(delPersonagem.p!=
 function saveGrp(){if(!podeEditar())return;const s=FORMS.grp,nome=(s.nome||'').trim();if(!nome){toast('O nome não pode ficar vazio');return}
  const outro=D[s.kind].find(x=>x.id!==s.id&&norm(x.nome)===norm(nome));if(outro&&!saveGrp.ok){saveGrp.ok=true;toast(`Já existe “${outro.nome}”. Clique de novo para salvar mesmo assim`);setTimeout(()=>saveGrp.ok=false,5000);return}saveGrp.ok=false;
  const patch={nome};if(s.kind=='colecoes')patch.editoraId=idFor('editoras',s.ed,{ambito:'Nacional'});if(s.kind=='editoras')patch.ambito=s.amb;
- salvarEdicao(s.kind,s.id,patch);dadosV++;$('#dlg').close();const y=scrollY;render(false);scrollTo(0,y);toast('Alterações salvas')}
+ salvarEdicao(s.kind,s.id,patch);if(s.kind=='personagens'){s.obr.filter(o=>!s.obr0.includes(o)).forEach(o=>ligarObra(s.id,o,true));s.obr0.filter(o=>!s.obr.includes(o)).forEach(o=>ligarObra(s.id,o,false));resetGroups()}
+ dadosV++;$('#dlg').close();const y=scrollY;render(false);scrollTo(0,y);toast('Alterações salvas')}
 function drawLote(){const s=FORMS.lote,n=usos('obras',s.id);
  $('#dlg').innerHTML=`<div class="dlg" data-form="lote"><div class="dh"><div><span class="eyebrow">Editar obra · ${n} ${n==1?'item':'itens'}</span><h2>${esc(s.id)}</h2></div><button class="x" data-close aria-label="Fechar">✕</button></div>
  <p class="lede">O que você preencher aqui vale para todos os itens desta obra. Campos vazios ficam como estão em cada item.</p>
@@ -873,12 +888,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data
  else if('wdel'in d){if(!podeEditar())return;wish=wish.filter(w=>w.id!=d.wdel);db(()=>sb.from('wishlist').delete().eq('id',d.wdel));render(false);toast('Removido')}
  else if('url'in d)fromUrl($('#ul').value)
  else if('tema'in d){TEMA.set(d.tema);temaSeg()}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#wt,#wo')){$('[data-wadd]')?.click()}if(e.key==='Enter'&&e.target.id==='pg-n'){e.preventDefault();addPersonagem()}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#wt,#wo')){$('[data-wadd]')?.click()}
  if(e.key==='/'&&!document.body.classList.contains('com-entrada')&&!e.target.matches('input,textarea,select')){e.preventDefault();$('#gq').focus()}
  if(e.key==='Escape'){if(filtroAberto())abrirFiltros(false);else if($('#side').classList.contains('open'))sideOpen(false);else if(document.activeElement===$('#gq')&&q){$('#gc').click()}}});
 document.addEventListener('change',e=>{if((e.target.id=='fl'||e.target.id=='rf')&&!editor){e.target.value='';podeEditar();return}if(e.target.id=='fl'){const f=e.target.files[0];if(f)f.text().then(ingest)}if(e.target.id=='rf'){const f=e.target.files[0];if(f)f.text().then(prepRestore)}if(e.target.dataset?.fsel){setFiltro(e.target.dataset.fsel,e.target.value);render(false)}});
 document.addEventListener('input',e=>{const k=e.target.dataset?.k;if(!k)return;const fn=e.target.closest('[data-form]')?.dataset.form;if(!fn||!FS(fn))return;FS(fn)[k]=e.target.value;if(fn==='cad'&&['t','de','ate','col'].includes(k)&&$('#nprev'))$('#nprev').innerHTML=numPrev()});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='SELECT')return;if(e.target.matches('.lg-e,.lg-s')){e.preventDefault();entrar(e.target.closest('#entrada')||e.target.closest('.login'));return}if(e.target.id==='ns-s'){e.preventDefault();salvarSenha();return}const fn=e.target.closest?.('[data-form]')?.dataset.form;if(!fn)return;if(e.target.dataset?.pp){e.preventDefault();addPerson(fn,e.target.dataset.pp)}else if(e.target.dataset?.k&&(fn!=='cad'||e.target.dataset.k==='t')){e.preventDefault();({cad:saveCad,ed:saveEd,grp:saveGrp,lote:saveLote})[fn]?.()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='SELECT')return;if(e.target.matches('.lg-e,.lg-s')){e.preventDefault();entrar(e.target.closest('#entrada')||e.target.closest('.login'));return}if(e.target.id==='ns-s'){e.preventDefault();salvarSenha();return}const fn=e.target.closest?.('[data-form]')?.dataset.form;if(!fn)return;if(e.target.dataset?.pp){e.preventDefault();addPerson(fn,e.target.dataset.pp)}else if(e.target.dataset?.k&&(fn!=='cad'||e.target.dataset.k==='t')){e.preventDefault();({cad:saveCad,ed:saveEd,grp:saveGrp,lote:saveLote,pnew:addPersonagem})[fn]?.()}});
 let tq;
 $('#gq').addEventListener('input',e=>{q=e.target.value;lim=STEP;$('#gc').hidden=!q;$('#gk').hidden=!!q;
  if(!SEARCH[tab]){hist.push([tab,sel,'']);tab='acervo';sel=null;fs='';fm='';render(true);return}
