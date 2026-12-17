@@ -343,6 +343,20 @@ body.com-entrada{overflow:hidden}body.com-entrada .fabs{display:none}
 @media (max-width:620px){.hide-s{display:none}.hero{padding:22px}.hero h2{font-size:30px}.kn{font-size:26px}.hrow{grid-template-columns:minmax(80px,38%) 1fr 2.4em}.topo h1{font-size:18px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 @media (prefers-reduced-transparency:reduce){.side,.topo,.panel,.kpi,.tbl,.ecard,.sc{background:var(--surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+.pk{display:grid;gap:10px}
+.pk-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pk-bar{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px}
+.pk-bar input,.pk-bar select{width:100%}
+@media(max-width:700px){.pk-bar{grid-template-columns:1fr 1fr}.pk-bar input{grid-column:1/-1}}
+.pk-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pk-sug{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--pri) 10%,transparent);font-size:13.5px}
+.pk-list{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line2);border-radius:12px;background:var(--surface)}
+.pk-row{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line2);cursor:pointer;font-size:14px}
+.pk-row:last-child{border-bottom:0}
+.pk-row:hover{background:color-mix(in srgb,var(--pri) 6%,transparent)}
+.pk-row input{width:18px;min-height:18px;height:18px;padding:0;flex:none;accent-color:var(--pri)}
+.pk-row b{font-weight:600;flex:1;min-width:0}
+.pk-row small{opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 </style></head><body>
 <div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="app">
@@ -455,7 +469,7 @@ function vEnt(){const en=ENT[tab],G=en.g();
   let extra='';
   if(tab=='personagens'){const ob={},co={};g.forEach(i=>{const o=base(i.titulo);ob[o]=(ob[o]||0)+1;if(C[i.colecaoId])co[i.colecaoId]=(co[i.colecaoId]||0)+1});
    const obs=Object.entries(ob).sort((a,b)=>a[0].localeCompare(b[0],'pt',{numeric:true})),cos=Object.entries(co).sort((a,b)=>C[a[0]].nome.localeCompare(C[b[0]].nome,'pt'));
-   extra=`<div class="grid2"><section class="panel"><div class="ph"><h3>Obras</h3><span class="npill">${obs.length}</span></div>${obs.length?`<div class="chips">${obs.map(([o,n])=>`<button class="chip" data-go="obras|${esc(o)}">${esc(o)}<small>${n}</small></button>`).join('')}</div>`:`<div class="empty">Ainda não está ligado a nenhuma obra.${editor?' Use ✎ Editar personagem para escolher as obras.':''}</div>`}</section>
+   extra=`<div class="grid2"><section class="panel"><div class="ph"><h3>Obras</h3><span class="npill">${obs.length}</span></div>${obs.length?`<div class="chips">${[...obs].sort((a,b)=>b[1]-a[1]).slice(0,40).map(([o,n])=>`<button class="chip" data-go="obras|${esc(o)}">${esc(o)}<small>${n}</small></button>`).join('')}${obs.length>40?`<span class="lede" style="align-self:center">e mais ${obs.length-40} obras (veja os itens abaixo)</span>`:''}</div>`:`<div class="empty">Ainda não está ligado a nenhuma obra.${editor?' Use ✎ Editar personagem para escolher as obras.':''}</div>`}</section>
    <section class="panel"><div class="ph"><h3>Coleções</h3><span class="npill">${cos.length}</span></div>${cos.length?`<div class="chips">${cos.map(([c,n])=>`<button class="chip" data-go="colecoes|${c}">${esc(C[c].nome)}<small>${n}</small></button>`).join('')}</div>`:'<div class="empty">Aparece aqui quando as obras do personagem tiverem coleção.</div>'}</section></div>`}
   else if(tab=='editoras'){const cs=[...new Set(g.map(i=>i.colecaoId))].filter(c=>C[c]);if(cs.length)extra=`<section class="panel"><h3>Coleções desta editora</h3><div class="chips">${cs.map(c=>`<button class="chip" data-go="colecoes|${c}">${esc(C[c].nome)}<small>${(ENT.colecoes.g()[c]||[]).length}</small></button>`).join('')}</div></section>`}
   else if(tab=='colecoes'||tab=='obras'||tab=='pessoas'){const es=[...new Set(g.map(i=>i.editoraNacId))].filter(e=>E[e]);const ps=tab=='pessoas'?[]:[...new Set(g.flatMap(i=>[...i.roteiristaIds,...i.artistaIds]))].filter(p=>P[p]).slice(0,14);
@@ -473,16 +487,35 @@ R.obras=R.colecoes=R.editoras=R.pessoas=R.personagens=vEnt;
 const obrasNomes=()=>Object.keys(ENT.obras.g()).sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
 const obraCanon=v=>{const n=norm(v);return obrasNomes().find(o=>norm(o)===n)||''};
 const obrasDe=pid=>[...new Set((ENT.personagens.g()[pid]||[]).map(i=>base(i.titulo)))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
-function ligarObra(pid,obra,on){(ENT.obras.g()[obra]||[]).forEach(i=>{const a=i.personagemIds||[],tem=a.includes(pid);if(on&&!tem)salvarEdicao('itens',i.id,{personagemIds:[...a,pid]});if(!on&&tem)salvarEdicao('itens',i.id,{personagemIds:a.filter(x=>x!==pid)})})}
-const dlObras=()=>dlist('dl-obr',obrasNomes());
+function ligarObras(pid,add,rem){const G=ENT.obras.g(),mud=[];
+ add.forEach(o=>(G[o]||[]).forEach(i=>{const a=i.personagemIds||[];if(!a.includes(pid)){i.personagemIds=[...a,pid];mud.push(i)}}));
+ rem.forEach(o=>(G[o]||[]).forEach(i=>{const a=i.personagemIds||[];if(a.includes(pid)){i.personagemIds=a.filter(x=>x!==pid);mud.push(i)}}));
+ const rows=[...new Map(mud.map(i=>[i.id,ROW.itens(i)])).values()];resetGroups();
+ if(rows.length)db(()=>emLotes(rows,r=>sb.from('itens').upsert(r)));return rows.length}
+/* seletor de várias obras de uma vez */
+let PKc=null,PKv=-1;
+function pkInfo(){if(PKc&&PKv===dadosV&&grpCache.obras)return PKc;PKv=dadosV;
+ PKc=Object.entries(ENT.obras.g()).map(([o,its])=>({o,k:norm(o),n:its.length,cols:[...new Set(its.map(i=>i.colecaoId).filter(c=>C[c]))],eds:[...new Set(its.map(i=>i.editoraIntId||i.editoraNacId).filter(e=>E[e]))]})).sort((a,b)=>a.o.localeCompare(b.o,'pt',{numeric:true}));return PKc}
+function pkVis(s){const q=norm(s.pq||''),sel=new Set(s.obr);return pkInfo().filter(x=>(!q||x.k.includes(q))&&(!s.pcol||x.cols.includes(s.pcol))&&(!s.ped||x.eds.includes(s.ped))&&(s.pver!=='sel'||sel.has(x.o))&&(s.pver!=='nao'||!sel.has(x.o)))}
+const PKMAX=400;
+function pkBody(s){const V=pkVis(s),sel=new Set(s.obr),mk=V.filter(x=>sel.has(x.o)).length,nome=(s.nome||'').trim(),sug=nome.length>2&&!s.pq?pkInfo().filter(x=>x.k.includes(norm(nome))&&!sel.has(x.o)).length:0;
+ return `${sug?`<div class="pk-sug"><span><b>${sug}</b> ${sug==1?'obra tem':'obras têm'} “${esc(nome)}” no nome.</span><button type="button" class="btn sm" data-pksug>Ver e marcar</button></div>`:''}
+ <div class="pk-acts"><button type="button" class="btn sm" data-pkall="1" ${V.length&&mk<V.length?'':'disabled'}>✓ Marcar ${V.length==pkInfo().length?'todas as':'as'} ${V.length} ${V.length==1?'obra':'obras'}${V.length==pkInfo().length?'':' filtradas'}</button><button type="button" class="btn sm" data-pkall="0" ${mk?'':'disabled'}>Desmarcar ${mk==V.length?'essas':mk}</button><span class="lede">${V.length} ${V.length==1?'obra':'obras'} na lista</span></div>
+ <div class="pk-list">${V.length?V.slice(0,PKMAX).map(x=>`<label class="pk-row"><input type="checkbox" data-pko="${esc(x.o)}" ${sel.has(x.o)?'checked':''}><b>${esc(x.o)}</b><small>${esc(x.cols.map(c=>C[c].nome).slice(0,2).join(', ')||'sem coleção')} · ${x.n} ${x.n==1?'item':'itens'}</small></label>`).join('')+(V.length>PKMAX?`<div class="pk-row" style="cursor:default"><small>Mostrando ${PKMAX} de ${V.length}. Refine a busca para ver as outras (o botão “Marcar” vale para todas as ${V.length}).</small></div>`:''):'<div class="empty" style="border:0">Nenhuma obra com esses filtros.</div>'}</div>`}
+function pkHtml(fn){const s=FS(fn),I=pkInfo(),cs={},es={};I.forEach(x=>{x.cols.forEach(c=>cs[c]=1);x.eds.forEach(e=>es[e]=1)});
+ const opt=(o,cur,nm)=>Object.keys(o).sort((a,b)=>nm(a).localeCompare(nm(b),'pt')).map(id=>`<option value="${esc(id)}" ${cur===id?'selected':''}>${esc(nm(id))}</option>`).join('');
+ return `<div class="span2 pk f"><div class="pk-top"><span>Obras em que aparece</span><b class="npill" id="pk-n">${s.obr.length} ${s.obr.length==1?'marcada':'marcadas'}</b></div>
+ <div class="pk-bar"><input data-pkf="pq" value="${esc(s.pq||'')}" placeholder="Buscar obra… (ex.: Batman)" autocomplete="off"><select data-pkf="pcol"><option value="">Todas as coleções</option>${opt(cs,s.pcol,c=>C[c].nome)}</select><select data-pkf="ped"><option value="">Todas as editoras</option>${opt(es,s.ped,e=>E[e].nome)}</select><select data-pkf="pver">${[['','Todas'],['sel','Só as marcadas'],['nao','Só as não marcadas']].map(([v,l])=>`<option value="${v}" ${(s.pver||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div id="pk-b" class="pk">${pkBody(s)}</div></div>`}
+function pkRedraw(fn){const s=FS(fn),b=$(`[data-form="${fn}"] #pk-b`);if(b)b.innerHTML=pkBody(s);const n=$(`[data-form="${fn}"] #pk-n`);if(n)n.textContent=`${s.obr.length} ${s.obr.length==1?'marcada':'marcadas'}`}
 const avisoPers=()=>`<section class="panel"><b class="err">Falta um passo no Supabase para salvar personagens.</b><p class="lede">Abra o Supabase → SQL Editor, cole o arquivo <b>supabase/2-personagens.sql</b> (está no GitHub, junto do site), clique em Run e recarregue esta página.</p></section>`;
-const obrField=(fn,l='Obras em que aparece')=>pfield(fn,l,'obr','dl-obr',['Escolha uma obra e Enter','Mais uma obra…']);
-const addPersPanel=()=>{if(SEM_PERS)return avisoPers();if(!editor)return '';FORMS.pnew=FORMS.pnew||{nome:'',obr:[]};
- return `<section class="panel"><h3>Adicionar personagem</h3><div class="cad" data-form="pnew"><div class="span2">${fld('pnew','Nome','nome','Ex.: Batman, Mulher-Maravilha','dl-per',1)}</div><div class="span2">${obrField('pnew')}</div></div>${dlObras()}
+const addPersPanel=()=>{if(SEM_PERS)return avisoPers();if(!editor)return '';FORMS.pnew=FORMS.pnew||{nome:'',obr:[]};const s=FORMS.pnew;
+ if(!s.aberto)return `<section class="panel"><div class="ph"><div><h3>Adicionar personagem</h3><p class="lede" style="margin-top:4px">Escolha de uma vez todas as obras em que ele aparece.</p></div><button class="btn pri" data-pgopen>+ Novo personagem</button></div></section>`;
+ return `<section class="panel"><div class="ph"><h3>Novo personagem</h3><button class="lnk" data-pgfechar>Fechar</button></div><div class="cad" data-form="pnew"><div class="span2">${fld('pnew','Nome','nome','Ex.: Batman, Mulher-Maravilha','dl-per',1)}</div>${pkHtml('pnew')}</div>
  <div class="actions" style="justify-content:flex-end"><span class="lede" style="margin-right:auto">O personagem entra em todos os itens das obras escolhidas e, por elas, nas coleções.</span><button class="btn pri" data-pgadd>Adicionar personagem</button></div></section>`};
 function addPersonagem(){if(!podeEditar())return;if(SEM_PERS){toast('Rode o arquivo 2-personagens.sql no Supabase primeiro');return}const s=FORMS.pnew||{nome:'',obr:[]},inp=$('[data-form="pnew"] [data-k="nome"]'),v=(s.nome||'').trim();if(!v){inp?.focus();toast('Escreva o nome do personagem');return}
  const ja=D.personagens.find(x=>norm(x.nome)===norm(v));if(ja&&!s.obr.length){toast(`“${ja.nome}” já está na lista`);inp?.select();return}
- const id=ja?ja.id:idFor('personagens',v);gravaNovos();s.obr.forEach(o=>ligarObra(id,o,true));resetGroups();dadosV++;const n=s.obr.length;FORMS.pnew={nome:'',obr:[]};render(false);
+ const id=ja?ja.id:idFor('personagens',v);gravaNovos();ligarObras(id,s.obr,[]);dadosV++;const n=s.obr.length;FORMS.pnew={nome:'',obr:[],aberto:true};render(false);
  toast(n?`${ja?'Atualizado':'Adicionado'} e ligado a ${n==1?'1 obra':n+' obras'}`:'Personagem adicionado');$('[data-form="pnew"] [data-k="nome"]')?.focus()}
 
 /* mapa */
@@ -610,7 +643,7 @@ function camposObra(fn){const s=FS(fn);return `${fld(fn,'Coleção / série','co
  <div class="span2">${persField(fn)}</div>`}
 const persField=(fn,l='Personagens')=>pfield(fn,l,'per','dl-per',['Ex.: Batman, e Enter','Mais um personagem…']);
 function reform(fn,focus){if(fn==='cad'||fn==='pnew')render(false);else if(fn==='ed')drawEd();else if(fn==='lote')drawLote();else if(fn==='grp')drawGrp();if(focus)$(`[data-form="${fn}"] ${focus}`)?.focus()}
-function addPerson(fn,r){const box=$(`[data-form="${fn}"]`),inp=box?.querySelector(`[data-pp="${r}"]`),v=(inp?.value||'').trim(),s=FS(fn);if(!v){inp?.focus();return}if(r==='per'&&SEM_PERS){toast('Rode o arquivo 2-personagens.sql no Supabase primeiro');return}if(r==='obr'){const c=obraCanon(v);if(!c){toast(`Não achei a obra “${v}”. Escolha uma da lista`);inp?.select();return}inp.value='';if(!s[r].includes(c))s[r].push(c);reform(fn,`[data-pp="${r}"]`);return}if(!s[r].some(x=>norm(x)===norm(v)))s[r].push(v);reform(fn,`[data-pp="${r}"]`)}
+function addPerson(fn,r){const box=$(`[data-form="${fn}"]`),inp=box?.querySelector(`[data-pp="${r}"]`),v=(inp?.value||'').trim(),s=FS(fn);if(!v){inp?.focus();return}if(r==='per'&&SEM_PERS){toast('Rode o arquivo 2-personagens.sql no Supabase primeiro');return}if(!s[r].some(x=>norm(x)===norm(v)))s[r].push(v);reform(fn,`[data-pp="${r}"]`)}
 const nomesDe=ids=>ids.map(p=>P[p]?.nome).filter(Boolean);
 
 /* ---------- gravação (único ponto que muda quando ligar o Supabase) ---------- */
@@ -636,7 +669,7 @@ function saveEd(){if(!podeEditar())return;const s=FORMS.ed,i=IT[s.id];const t=(s
 const GNOME={obras:'obra',colecoes:'coleção',editoras:'editora',pessoas:'pessoa',personagens:'personagem'};
 function editGrupo(kind,id){if(!podeEditar())return;listas();
  if(kind=='obras'){FORMS.lote={id,nome:id,f:'',col:'',ed:'',edi:'',enc:'',cat:'',gen:'',per:[]};drawLote()}
- else{const o={colecoes:C,editoras:E,pessoas:P,personagens:PG}[kind][id];if(!o)return;FORMS.grp={kind,id,nome:o.nome,ed:kind=='colecoes'?E[o.editoraId]?.nome||'':'',amb:o.ambito||'',obr:kind=='personagens'?obrasDe(id):[],obr0:kind=='personagens'?obrasDe(id):[]};drawGrp()}
+ else{const o={colecoes:C,editoras:E,pessoas:P,personagens:PG}[kind][id];if(!o)return;FORMS.grp={kind,id,pq:'',pcol:'',ped:'',pver:'',nome:o.nome,ed:kind=='colecoes'?E[o.editoraId]?.nome||'':'',amb:o.ambito||'',obr:kind=='personagens'?obrasDe(id):[],obr0:kind=='personagens'?obrasDe(id):[]};drawGrp()}
  const dl=$('#dlg');dl.classList.add('wide');if(!dl.open)dl.showModal();$('#dlg [data-k]')?.focus()}
 function usos(kind,id){return (ENT[kind].g()[id]||[]).length}
 function drawGrp(){const s=FORMS.grp,n=usos(s.kind,s.id);
@@ -645,7 +678,7 @@ function drawGrp(){const s=FORMS.grp,n=usos(s.kind,s.id);
  <div class="cad"><div class="span2">${fld('grp','Nome','nome','','',1)}</div>
  ${s.kind=='colecoes'?`<div class="span2">${fld('grp','Editora da coleção','ed','Escolha ou digite','dl-ed')}</div>`:''}
  ${s.kind=='editoras'?`<label class="f span2"><span>Âmbito</span><select data-k="amb">${['','Nacional','Internacional','Nacional / Internacional'].map(a=>`<option value="${a}" ${s.amb===a?'selected':''}>${a||'—'}</option>`).join('')}</select></label>`:''}
- ${s.kind=='personagens'?`<div class="span2">${obrField('grp')}<small class="lede">Tirar uma obra daqui tira o personagem de todos os itens dela.</small></div>${dlObras()}`:''}</div>
+ ${s.kind=='personagens'?`${pkHtml('grp')}<small class="lede span2">Desmarcar uma obra tira o personagem de todos os itens dela. Nada muda até você salvar.</small>`:''}</div>
  <div class="dfoot"><small></small><div class="actions"><button class="btn" data-close>Cancelar</button><button class="btn pri" data-gsave>Salvar alterações</button></div></div>${s.kind=='personagens'?`<div class="dfoot" style="border-top:0;padding-top:0"><small>Tira o personagem de ${n==1?'1 item':n+' itens'} e da lista.</small><button class="btn sm del" data-pgdel="${esc(s.id)}">Excluir personagem</button></div>`:''}</div>`}
 function delPersonagem(id){if(!podeEditar()||!PG[id])return;if(delPersonagem.p!==id){delPersonagem.p=id;toast('Clique de novo em excluir para confirmar');setTimeout(()=>{if(delPersonagem.p===id)delPersonagem.p=null},4000);return}delPersonagem.p=null;
  D.itens.filter(i=>(i.personagemIds||[]).includes(id)).forEach(i=>salvarEdicao('itens',i.id,{personagemIds:i.personagemIds.filter(x=>x!==id)}));
@@ -654,7 +687,7 @@ function delPersonagem(id){if(!podeEditar()||!PG[id])return;if(delPersonagem.p!=
 function saveGrp(){if(!podeEditar())return;const s=FORMS.grp,nome=(s.nome||'').trim();if(!nome){toast('O nome não pode ficar vazio');return}
  const outro=D[s.kind].find(x=>x.id!==s.id&&norm(x.nome)===norm(nome));if(outro&&!saveGrp.ok){saveGrp.ok=true;toast(`Já existe “${outro.nome}”. Clique de novo para salvar mesmo assim`);setTimeout(()=>saveGrp.ok=false,5000);return}saveGrp.ok=false;
  const patch={nome};if(s.kind=='colecoes')patch.editoraId=idFor('editoras',s.ed,{ambito:'Nacional'});if(s.kind=='editoras')patch.ambito=s.amb;
- salvarEdicao(s.kind,s.id,patch);if(s.kind=='personagens'){s.obr.filter(o=>!s.obr0.includes(o)).forEach(o=>ligarObra(s.id,o,true));s.obr0.filter(o=>!s.obr.includes(o)).forEach(o=>ligarObra(s.id,o,false));resetGroups()}
+ salvarEdicao(s.kind,s.id,patch);if(s.kind=='personagens')ligarObras(s.id,s.obr.filter(o=>!s.obr0.includes(o)),s.obr0.filter(o=>!s.obr.includes(o)));
  dadosV++;$('#dlg').close();const y=scrollY;render(false);scrollTo(0,y);toast('Alterações salvas')}
 function drawLote(){const s=FORMS.lote,n=usos('obras',s.id);
  $('#dlg').innerHTML=`<div class="dlg" data-form="lote"><div class="dh"><div><span class="eyebrow">Editar obra · ${n} ${n==1?'item':'itens'}</span><h2>${esc(s.id)}</h2></div><button class="x" data-close aria-label="Fechar">✕</button></div>
@@ -841,7 +874,7 @@ $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()
 function refreshSt(id){const i=IT[id];$$(`[data-t="${id}"]`).forEach(b=>{b.outerHTML=stBtn(i)});$$(`[data-t="${id}"]`).forEach(b=>b.classList.add('pop'));updNav()}
 
 /* ---------- eventos ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data-go],[data-t],[data-back],[data-u],[data-pin],[data-wadd],[data-wdel],[data-wdone],[data-url],[data-fm],[data-fs],[data-ord],[data-more],[data-open],[data-set],[data-close],[data-tema],[data-cf],[data-cs],[data-padd],[data-pdel],[data-csave],[data-cclear],[data-idel],[data-exp],[data-rok],[data-entrar],[data-sair],[data-login],[data-lreset],[data-visitante],[data-versenha],[data-novasenha],[data-iedit],[data-gedit],[data-esave],[data-gsave],[data-lsave],[data-pgadd],[data-pgdel],[data-modo],[data-filtros],[data-ffech],[data-fclr]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data-go],[data-t],[data-back],[data-u],[data-pin],[data-wadd],[data-wdel],[data-wdone],[data-url],[data-fm],[data-fs],[data-ord],[data-more],[data-open],[data-set],[data-close],[data-tema],[data-cf],[data-cs],[data-padd],[data-pdel],[data-csave],[data-cclear],[data-idel],[data-exp],[data-rok],[data-entrar],[data-sair],[data-login],[data-lreset],[data-visitante],[data-versenha],[data-novasenha],[data-iedit],[data-gedit],[data-esave],[data-gsave],[data-lsave],[data-pgadd],[data-pgdel],[data-pgopen],[data-pgfechar],[data-pkall],[data-pksug],[data-modo],[data-filtros],[data-ffech],[data-fclr]');if(!t)return;const d=t.dataset;
  const inDlg=t.closest('dialog');if(inDlg&&('go'in d||'nav'in d))$('#dlg').close();
  if('nav'in d){hist=[];show(d.nav,null,false)}
  else if('go'in d){const k=d.go.indexOf('|');if(editMode&&t.classList.contains('ecard'))editGrupo(d.go.slice(0,k),d.go.slice(k+1));else show(d.go.slice(0,k),d.go.slice(k+1))}
@@ -879,6 +912,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data
  else if('gsave'in d)saveGrp()
  else if('lsave'in d)saveLote()
  else if('pgadd'in d)addPersonagem()
+ else if('pgopen'in d){if(!podeEditar())return;FORMS.pnew={nome:'',obr:[],aberto:true};render(false);$('[data-form="pnew"] [data-k="nome"]')?.focus()}
+ else if('pgfechar'in d){FORMS.pnew={nome:'',obr:[]};render(false)}
+ else if('pkall'in d){const fn=t.closest('[data-form]')?.dataset.form;const s=FS(fn);if(!s)return;const V=pkVis(s).map(x=>x.o);if(d.pkall==='1')s.obr=[...new Set([...s.obr,...V])];else{const v=new Set(V);s.obr=s.obr.filter(o=>!v.has(o))}pkRedraw(fn)}
+ else if('pksug'in d){const fn=t.closest('[data-form]')?.dataset.form;const s=FS(fn);if(!s)return;s.pq=(s.nome||'').trim();s.pver='';const i=$(`[data-form="${fn}"] [data-pkf="pq"]`);if(i)i.value=s.pq;const v=$(`[data-form="${fn}"] [data-pkf="pver"]`);if(v)v.value='';pkRedraw(fn)}
  else if('pgdel'in d)delPersonagem(d.pgdel)
  else if('modo'in d)setEditMode(!editMode)
  else if('filtros'in d)abrirFiltros(!filtroAberto())
@@ -891,9 +928,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#wt,#wo')){$('[data-wadd]')?.click()}
  if(e.key==='/'&&!document.body.classList.contains('com-entrada')&&!e.target.matches('input,textarea,select')){e.preventDefault();$('#gq').focus()}
  if(e.key==='Escape'){if(filtroAberto())abrirFiltros(false);else if($('#side').classList.contains('open'))sideOpen(false);else if(document.activeElement===$('#gq')&&q){$('#gc').click()}}});
-document.addEventListener('change',e=>{if((e.target.id=='fl'||e.target.id=='rf')&&!editor){e.target.value='';podeEditar();return}if(e.target.id=='fl'){const f=e.target.files[0];if(f)f.text().then(ingest)}if(e.target.id=='rf'){const f=e.target.files[0];if(f)f.text().then(prepRestore)}if(e.target.dataset?.fsel){setFiltro(e.target.dataset.fsel,e.target.value);render(false)}});
-document.addEventListener('input',e=>{const k=e.target.dataset?.k;if(!k)return;const fn=e.target.closest('[data-form]')?.dataset.form;if(!fn||!FS(fn))return;FS(fn)[k]=e.target.value;if(fn==='cad'&&['t','de','ate','col'].includes(k)&&$('#nprev'))$('#nprev').innerHTML=numPrev()});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='SELECT')return;if(e.target.matches('.lg-e,.lg-s')){e.preventDefault();entrar(e.target.closest('#entrada')||e.target.closest('.login'));return}if(e.target.id==='ns-s'){e.preventDefault();salvarSenha();return}const fn=e.target.closest?.('[data-form]')?.dataset.form;if(!fn)return;if(e.target.dataset?.pp){e.preventDefault();addPerson(fn,e.target.dataset.pp)}else if(e.target.dataset?.k&&(fn!=='cad'||e.target.dataset.k==='t')){e.preventDefault();({cad:saveCad,ed:saveEd,grp:saveGrp,lote:saveLote,pnew:addPersonagem})[fn]?.()}});
+document.addEventListener('change',e=>{if((e.target.id=='fl'||e.target.id=='rf')&&!editor){e.target.value='';podeEditar();return}if(e.target.id=='fl'){const f=e.target.files[0];if(f)f.text().then(ingest)}if(e.target.id=='rf'){const f=e.target.files[0];if(f)f.text().then(prepRestore)}if(e.target.dataset?.fsel){setFiltro(e.target.dataset.fsel,e.target.value);render(false)}
+ const fn=e.target.closest?.('[data-form]')?.dataset.form;if(!fn||!FS(fn))return;const s=FS(fn);
+ if(e.target.dataset?.pko!=null){const o=e.target.dataset.pko;s.obr=e.target.checked?[...new Set([...s.obr,o])]:s.obr.filter(x=>x!==o);pkRedraw(fn)}
+ else if(e.target.dataset?.pkf&&e.target.tagName==='SELECT'){s[e.target.dataset.pkf]=e.target.value;pkRedraw(fn)}});
+let tpk;document.addEventListener('input',e=>{if(e.target.dataset?.pkf==='pq'){const fn=e.target.closest('[data-form]')?.dataset.form,s=FS(fn);if(!s)return;s.pq=e.target.value;clearTimeout(tpk);tpk=setTimeout(()=>pkRedraw(fn),120);return}
+ if(e.target.dataset?.k==='nome'){const fn=e.target.closest('[data-form]')?.dataset.form;if(FS(fn)?.obr){FS(fn).nome=e.target.value;clearTimeout(tpk);tpk=setTimeout(()=>pkRedraw(fn),250);return}}
+ const k=e.target.dataset?.k;if(!k)return;const fn=e.target.closest('[data-form]')?.dataset.form;if(!fn||!FS(fn))return;FS(fn)[k]=e.target.value;if(fn==='cad'&&['t','de','ate','col'].includes(k)&&$('#nprev'))$('#nprev').innerHTML=numPrev()});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='SELECT')return;if(e.target.matches('.lg-e,.lg-s')){e.preventDefault();entrar(e.target.closest('#entrada')||e.target.closest('.login'));return}if(e.target.id==='ns-s'){e.preventDefault();salvarSenha();return}const fn=e.target.closest?.('[data-form]')?.dataset.form;if(!fn)return;if(e.target.dataset?.pkf){e.preventDefault();return}if(e.target.dataset?.pp){e.preventDefault();addPerson(fn,e.target.dataset.pp)}else if(e.target.dataset?.k&&(fn!=='cad'||e.target.dataset.k==='t')){e.preventDefault();({cad:saveCad,ed:saveEd,grp:saveGrp,lote:saveLote,pnew:addPersonagem})[fn]?.()}});
 let tq;
 $('#gq').addEventListener('input',e=>{q=e.target.value;lim=STEP;$('#gc').hidden=!q;$('#gk').hidden=!!q;
  if(!SEARCH[tab]){hist.push([tab,sel,'']);tab='acervo';sel=null;fs='';fm='';render(true);return}
